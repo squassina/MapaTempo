@@ -45,7 +45,9 @@ O Open-Meteo também é guardado como veio, em `raw.open_meteo_daily`. As variá
 
 Do INMET, `raw.inmet_alert` guarda os avisos do país inteiro, e a migração `0008_inmet_raw.py` define o que vale para São Paulo. O comando equivalente é `SELECT app.rebuild_alerts()`.
 
-O SIDRA ainda é transformado na carga.
+Do SIDRA, `raw.sidra_cell` guarda cada célula com os símbolos do IBGE. O sentido das variáveis e dos símbolos fica em `app.sidra_variable` e `app.sidra_symbol`, na migração `0009_sidra_raw.py`. Depois de mudar uma regra, atualize as views materializadas `crop`, `municipal_indicator` e `agricultural_production`.
+
+Só os nomes e as malhas do IBGE são gravados direto, em `app.territory`.
 
 ## Produção
 

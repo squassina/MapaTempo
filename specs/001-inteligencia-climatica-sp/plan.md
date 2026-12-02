@@ -132,7 +132,7 @@ cron → CLI de ingestão → payload em disco → PostgreSQL/PostGIS (raw → a
 
 ### Carga pura
 
-O Atlas, o Open-Meteo e o INMET são copiados sem alteração para `raw`, e as regras são SQL sobre essa cópia (R11 em [research.md](research.md)). O SIDRA ainda é transformado pelo conector e deve seguir o mesmo caminho, na fase 9 de [tasks.md](tasks.md).
+As quatro fontes de fatos (Atlas, Open-Meteo, INMET e SIDRA) são copiadas sem alteração para `raw`, e as regras são SQL sobre essa cópia (R11 em [research.md](research.md)). A exceção é o IBGE, que só fornece nomes e malhas: elas são gravadas direto em `territory`, com a geometria corrigida se for inválida.
 
 ### Responsabilidades
 

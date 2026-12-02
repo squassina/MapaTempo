@@ -151,21 +151,48 @@ Regras para dano e prejuízo:
 - `amount_corrected` é nulo se o fator de correção for zero ou ausente.
 - Danos materiais e prejuízos nunca são somados entre si.
 
+## SIDRA: dados puros
+
+- `raw.sidra_response`: `raw_record_id` (PK), `table_id`, `year`.
+- `raw.sidra_cell`: `raw_record_id`, `item_index` e as chaves da fonte (`NC`, `NN`, `MC`, `MN`, `V`, `D1C` a `D4N`), em texto. Um item da resposta por linha, com os símbolos originais. O item 0 é o cabeçalho. Inclui todas as culturas, até a categoria de total e as combinações vazias.
+
+As respostas de uma tabela e ano entram juntas, na mesma transação. Uma revisão do IBGE acrescenta uma coleta nova e não apaga a anterior. Uma variável ou dimensão ausente impede a carga daquela tabela, e as outras continuam.
+
+## SIDRA: interpretação
+
+As regras são SQL, na migração `0009_sidra_raw.py`.
+
+| Objeto | Papel |
+|---|---|
+| `app.sidra_variable` | O que cada variável significa, de qual tabela vem e sua classe de evidência |
+| `app.sidra_symbol` | `-` é zero, `...` é não disponível, `..` é não se aplica e `X` é sigiloso |
+| `app.sidra_current` | A coleta mais recente de cada tabela e ano |
+| `app.sidra_value` | Uma linha por célula, já com valor e status |
+| `app.sidra_issue` | Valores que não são número nem símbolo conhecido, e municípios desconhecidos |
+
+Para mudar uma regra, altere a tabela ou a view em uma nova migração e execute `REFRESH MATERIALIZED VIEW` em `crop`, `municipal_indicator` e `agricultural_production`.
+
 ## Exposição
 
 ### economic_activity
-`id` (`agriculture`, `industry`, `services`, `public_admin`), `name`, `sidra_variable`.
+`id` (`agriculture`, `industry`, `services`, `public_admin`), `name`. A variável do SIDRA fica em `app.sidra_variable`.
+
+As três seguintes são **views materializadas** derivadas do SIDRA. As duas (P) têm as colunas de proveniência, exceto `created_at` e `updated_at`.
 
 ### crop
 `id` (código do produto no SIDRA), `name`.
 
 ### municipal_indicator (P)
 `ibge_code`, `indicator` (`population`, `gdp`, `value_added`), `activity_id` (só em `value_added`), `year`, `value` (numeric(20,2)), `value_status`, `unit`.
-Chave natural: (`source_id`, `ibge_code`, `indicator`, `activity_id`, `year`), com nulos tratados como iguais.
+
+- O `id` é derivado da variável, do município e do ano.
+- Uma variável sem nenhum valor em um ano ainda não foi publicada, e o ano não conta para ela.
 
 ### agricultural_production (P)
 `ibge_code`, `crop_id`, `year`, `planted_area_ha`, `harvested_area_ha`, `production`, `production_unit`, `production_value_brl_thousand`, e um `value_status` por medida.
-Chave natural: (`source_id`, `ibge_code`, `crop_id`, `year`).
+
+- O `id` é derivado do município, da cultura e do ano. As quatro medidas vêm da mesma resposta.
+- Só entram culturas com alguma medida positiva. As demais ficam em `raw`.
 
 `evidence_class` é `estimated` para a população da tabela 6579 e `observed` para as demais estatísticas oficiais.
 

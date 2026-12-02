@@ -101,7 +101,7 @@ def test_graph_role_reads_only_the_views(owner_url):
             "SELECT * FROM app.disaster_record",
             "SELECT * FROM app.access_log",
             "SELECT * FROM raw.atlas_original",
-            "SET default_transaction_read_only = off; DELETE FROM graph.crop",
+            "SET default_transaction_read_only = off; DELETE FROM graph.data_source",
         ):
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 conn.execute(statement)

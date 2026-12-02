@@ -5,7 +5,6 @@ import httpx
 import pytest
 
 from mapatempo.ingest import sidra
-from mapatempo.ingest.common import SourceError
 from tests.conftest import fixture_json
 from tests.helpers import count, fake_http, ingest, load_territories
 
@@ -32,23 +31,50 @@ def http(change=lambda name, body: body, modified="01/10/2026", calls=None):
     return fake_http(handler)
 
 
+MEASURES = ["8331", "216", "214", "215"]
+
+
 @pytest.mark.parametrize(
     "raw,expected",
     [
-        ("12.5", (Decimal("12.5"), "reported")),
+        ("12.5", (Decimal("12.50"), "reported")),
         ("-", (Decimal(0), "reported")),
         ("...", (None, "not_available")),
         ("..", (None, "not_applicable")),
         ("X", (None, "suppressed")),
     ],
 )
-def test_symbols(raw, expected):
-    assert sidra.parse_value(raw) == expected
+def test_symbols(db, raw, expected):
+    load_territories(db)
+
+    def change(name, body):
+        if name == "populacao":
+            body[1]["V"] = raw
+        return body
+
+    assert ingest(db, sidra, http(change)).status == "succeeded"
+    code = fixture_json("sidra/populacao.json")[1]["D1C"]
+    row = db.execute(
+        """SELECT value, value_status FROM app.municipal_indicator
+           WHERE indicator = 'population' AND ibge_code = %s ORDER BY year DESC LIMIT 1""",
+        [code],
+    ).fetchone()
+    assert (row["value"], row["value_status"]) == expected
 
 
-def test_unknown_symbol_is_an_error():
-    with pytest.raises(SourceError):
-        sidra.parse_value("?")
+def test_unknown_symbol_rejects_only_that_value(db):
+    load_territories(db)
+
+    def change(name, body):
+        if name == "populacao":
+            body[1]["V"] = "?"
+        return body
+
+    run = ingest(db, sidra, http(change))
+    assert (run.status, run.counts["rows_rejected"]) == ("succeeded", 6)
+    assert {r["rule"] for r in db.execute("SELECT rule FROM app.data_quality_issue")} == {"unknown_symbol"}
+    rows = db.execute("SELECT count(*) AS n FROM app.municipal_indicator WHERE indicator = 'population'").fetchone()
+    assert rows["n"] == 3 * 6
 
 
 def test_each_indicator_keeps_its_own_latest_year(db):
@@ -73,7 +99,7 @@ def test_crops_keep_four_measures_from_one_payload(db):
     cells = fixture_json("sidra/pam.json")
     row = db.execute("SELECT * FROM app.agricultural_production WHERE ibge_code = '3500105' LIMIT 1").fetchone()
     indexes = [int(p[2:].split("]")[0]) for p in row["raw_locator"].split(", ")]
-    assert [cells[i]["D2C"] for i in indexes] == list(sidra.MEASURES)
+    assert [cells[i]["D2C"] for i in indexes] == MEASURES
     assert {cells[i]["D4C"] for i in indexes} == {row["crop_id"]}
     assert float(row["planted_area_ha"]) == float(cells[indexes[0]]["V"])
     # Culturas sem nenhuma medida positiva não são listadas.
@@ -116,4 +142,33 @@ def test_changed_table_fails_alone(db):
 def test_missing_variable_is_an_error(db):
     load_territories(db)
     run = ingest(db, sidra, http(lambda n, b: [c for c in b if c["D2C"] != "517"] if n == "pib" else b))
-    assert "Variável 517 ausente" in run.errors[0]
+    assert "Variável 517" in run.errors[0]
+
+
+def test_raw_keeps_every_cell_with_the_symbols_of_the_source(db):
+    load_territories(db)
+    ingest(db, sidra, http())
+    names = ", ".join(f'c."{name}"' for name in sidra.COLUMNS)
+    for table, name in TABLES.items():
+        cells = db.execute(
+            f"""SELECT {names} FROM raw.sidra_cell c JOIN raw.sidra_response r USING (raw_record_id)
+                WHERE r.table_id = %s AND c.item_index > 0 ORDER BY r.year, c.item_index""",
+            [table],
+        ).fetchall()
+        source = sorted(fixture_json(f"sidra/{name}.json")[1:], key=lambda c: c["D3C"])
+        assert [{k: v for k, v in c.items() if v is not None} for c in cells] == source
+
+
+def test_a_revision_replaces_the_previous_one_without_erasing_it(db):
+    load_territories(db)
+    ingest(db, sidra, http())
+    crops = "SELECT count(*) AS n FROM app.agricultural_production"
+    before = db.execute(crops).fetchone()["n"]
+
+    def withdrawn(name, body):
+        return [body[0], *({**c, "V": "-"} for c in body[1:])] if name == "pam" else body
+
+    assert ingest(db, sidra, http(withdrawn, modified="02/10/2026")).status == "succeeded"
+    assert before > 0
+    assert db.execute(crops).fetchone()["n"] == 0
+    assert db.execute("SELECT count(*) AS n FROM raw.sidra_response WHERE table_id = '5457'").fetchone()["n"] == 2

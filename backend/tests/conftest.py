@@ -55,10 +55,18 @@ def db(owner_url, app_url, tmp_path, monkeypatch):
         tables = owner.execute(
             """SELECT string_agg(format('%I.%I', schemaname, tablename), ', ') FROM pg_tables
                WHERE schemaname IN ('app', 'raw')
-                   AND tablename NOT IN ('source', 'economic_activity', 'atlas_item', 'weather_variable')"""
+                   AND tablename NOT IN ('source', 'economic_activity', 'atlas_item', 'weather_variable',
+                       'sidra_variable', 'sidra_symbol')"""
         ).fetchone()[0]
         owner.execute(f"TRUNCATE {tables}")
-        for view in ("disaster_record", "damage_record", "economic_loss"):
+        for view in (
+            "disaster_record",
+            "damage_record",
+            "economic_loss",
+            "crop",
+            "municipal_indicator",
+            "agricultural_production",
+        ):
             owner.execute(f"REFRESH MATERIALIZED VIEW app.{view}")
         owner.execute("UPDATE app.source SET coverage_start = NULL, coverage_end = NULL")
     with psycopg.connect(make_conninfo(app_url), autocommit=True, row_factory=dict_row) as conn:

@@ -34,17 +34,13 @@ WEATHER = {
     "grid_lon": -45.4,
     "resolution_km": 25,
 }
-INDICATOR = {"ibge_code": "3550704", "indicator": "gdp", "year": 2023, "unit": "Mil Reais"}
 
 
-def test_natural_keys_reject_duplicates_even_with_null_activity(db):
+def test_natural_key_rejects_duplicates(db):
     load_territories(db)
     insert(db, "weather_observation", **WEATHER)
     with pytest.raises(psycopg.errors.UniqueViolation):
         insert(db, "weather_observation", **WEATHER)
-    insert(db, "municipal_indicator", **INDICATOR, value=1, value_status="reported")
-    with pytest.raises(psycopg.errors.UniqueViolation):
-        insert(db, "municipal_indicator", **INDICATOR, value=2, value_status="reported")
 
 
 @pytest.mark.parametrize("value,status", [(None, "reported"), (0, "not_available")])
@@ -52,8 +48,6 @@ def test_value_is_null_exactly_when_not_reported(db, value, status):
     load_territories(db)
     with pytest.raises(psycopg.errors.CheckViolation):
         insert(db, "weather_observation", **WEATHER | {"value": value, "value_status": status})
-    with pytest.raises(psycopg.errors.CheckViolation):
-        insert(db, "municipal_indicator", **INDICATOR, value=value, value_status=status)
 
 
 def test_fact_requires_raw_record(db):

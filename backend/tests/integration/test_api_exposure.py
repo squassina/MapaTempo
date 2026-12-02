@@ -22,8 +22,12 @@ def test_each_indicator_shows_its_own_year(client, exposed):
     assert body[0]["evidence_class"] == "estimated"
 
 
-def test_unavailable_is_not_zero(client, exposed):
-    exposed.execute("UPDATE app.municipal_indicator SET value = NULL, value_status = 'not_available' WHERE year = 2023")
+def test_unavailable_is_not_zero(client, loaded):
+    def change(name, body):
+        missing = name == "pib"
+        return [{**c, "V": "..."} if missing and (c["D1C"], c["D3C"]) == ("3550704", "2023") else c for c in body]
+
+    assert ingest(loaded, sidra, http(change)).status == "succeeded"
     gdp = next(m for m in client.get(f"{ECONOMY}?ibge_code=3550704").json() if m["key"] == "gdp")
     assert (gdp["value"], gdp["value_status"]) == (None, "not_available")
 

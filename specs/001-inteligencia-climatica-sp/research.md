@@ -102,7 +102,7 @@
 
 ## R11. Carga pura e interpretação em SQL
 
-- **Decision**: os conectores passam a copiar os dados da fonte como estão para o schema `raw`. As regras de interpretação ficam em SQL sobre `raw`, e o PuppyGraph lê o resultado. O Atlas, o Open-Meteo e o INMET foram convertidos em 2026-12-02. O SIDRA ainda é transformado durante a carga.
+- **Decision**: os conectores passam a copiar os dados da fonte como estão para o schema `raw`. As regras de interpretação ficam em SQL sobre `raw`, e o PuppyGraph lê o resultado. Atlas, Open-Meteo, INMET e SIDRA foram convertidos em 2026-12-02. Nomes e malhas do IBGE continuam gravados direto em `territory`.
 - **Rationale**: é a intenção do responsável ao escolher o PuppyGraph: montar e remodelar o grafo sem ajustar a carga. Mudar uma regra ou criar um nó vira mudança de SQL e de `schema.json`, sem baixar nada de novo.
 - **Limites**: o PuppyGraph não lê API, JSON nem XLSX diretamente e não transforma colunas como `DH_MORTOS` em nós. As views SQL fazem isso.
 - **Views materializadas**: desastres, danos e prejuízos são atualizados no fim de cada carga, na mesma transação. Views comuns refariam a separação das 70 colunas a cada consulta.
@@ -111,5 +111,6 @@
 - **Custo**: `raw` ocupa 184 MB por versão do Atlas, com as 76.190 linhas do Brasil nas duas planilhas, e a carga leva cerca de 1,5 minuto.
 - **Open-Meteo**: `weather_observation` é uma tabela preenchida só por SQL, um lote por vez, e não uma view materializada. Com 4 anos do estado sintéticos (67.725 respostas e 4,74 milhões de observações), `raw` ocupa 109 MB, a tabela derivada ocupa 2,2 GB e refazer tudo leva 5,6 minutos, o que é aceitável para uma mudança de regra e não para uma atualização diária. Os 140 valores reais já coletados ficaram idênticos.
 - **INMET**: a coleta é de hora em hora e repete os avisos, então `raw` guarda cada versão distinta uma vez e registra onde ela apareceu. Em 4 coletas, 32 aparições ocuparam 8 versões (296 kB). Os 5 avisos já gravados foram recuperados dos arquivos e ficaram iguais, inclusive polígonos e municípios.
+- **SIDRA**: `raw` guarda 906.644 itens (208 MB), contando todas as culturas, até as combinações vazias. Os 18.060 indicadores e 26.099 registros agrícolas derivados têm os mesmos valores de antes. A coleta completa leva 2 minutos, e só a verificação, 13 segundos. Uma revisão do IBGE acrescenta uma cópia do ano revisado.
 - **JIT**: desligado para `app_rw`. A compilação custava 0,9 s por lote, contra 0,02 s de execução.
 - **Alternatives considered**: PuppyGraph direto sobre as tabelas `raw` (não separa colunas em nós e não filtra zeros); DuckDB sobre arquivos (segunda fonte de dados, sem PostGIS).

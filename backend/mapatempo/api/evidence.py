@@ -48,7 +48,7 @@ FACTS: dict[str, tuple[str, str, list[str]]] = {
         "Símbolos do IBGE traduzidos: '-' é zero, '...' é não disponível, '..' é não se aplica e 'X' é sigiloso.",
     ]),
     "agricultural_production": ("agricultural_production", "f.year::text", [
-        "Área plantada, área colhida, produção e valor reunidos por cultura, cada um de uma resposta da fonte.",
+        "Área plantada, área colhida, produção e valor reunidos por cultura, de quatro células da mesma resposta.",
         "Símbolos do IBGE traduzidos: '-' é zero, '...' é não disponível, '..' é não se aplica e 'X' é sigiloso.",
     ]),
 }  # fmt: skip
