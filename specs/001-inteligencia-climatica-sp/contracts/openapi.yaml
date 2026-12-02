@@ -1,0 +1,491 @@
+openapi: 3.1.0
+info:
+  title: MapaTempo API
+  version: 1.0.0
+  description: >
+    API somente de leitura. A autenticação OIDC ocorre no proxy. Datas são
+    inclusivas e locais (America/Sao_Paulo); instantes são UTC. Período máximo
+    de 366 dias em séries e de 40 anos em eventos e resumo.
+servers:
+  - url: /api/v1
+paths:
+  /territories:
+    get:
+      summary: Busca municípios por nome ou código
+      parameters:
+        - {name: query, in: query, schema: {type: string, maxLength: 100}}
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Territórios
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Territory'}}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /territories/map:
+    get:
+      summary: Municípios em GeoJSON (EPSG:4326) com a contagem de desastres no período
+      parameters:
+        - $ref: '#/components/parameters/Start'
+        - $ref: '#/components/parameters/End'
+        - $ref: '#/components/parameters/Phenomenon'
+      responses:
+        '200':
+          description: FeatureCollection. disaster_count nulo significa período sem cobertura.
+          content:
+            application/geo+json:
+              schema: {type: object}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /dashboard/summary:
+    get:
+      summary: Indicadores do período e do território
+      parameters:
+        - $ref: '#/components/parameters/OptionalIbgeCode'
+        - $ref: '#/components/parameters/Start'
+        - $ref: '#/components/parameters/End'
+        - $ref: '#/components/parameters/Phenomenon'
+      responses:
+        '200':
+          description: Danos materiais e prejuízos são métricas separadas, nunca somadas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [metrics]
+                properties:
+                  metrics: {type: array, items: {$ref: '#/components/schemas/Metric'}}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /weather/series:
+    get:
+      summary: Séries diárias de um município
+      parameters:
+        - $ref: '#/components/parameters/IbgeCode'
+        - $ref: '#/components/parameters/Start'
+        - $ref: '#/components/parameters/End'
+        - name: variable
+          in: query
+          description: Repetível. Sem valor, retorna todas.
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [precipitation_sum, temperature_2m_max, temperature_2m_min, wind_speed_10m_max, wind_gusts_10m_max]
+      responses:
+        '200':
+          description: Séries
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Series'}}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /alerts:
+    get:
+      summary: Alertas com vigência no período
+      parameters:
+        - $ref: '#/components/parameters/OptionalIbgeCode'
+        - $ref: '#/components/parameters/Start'
+        - $ref: '#/components/parameters/End'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Alertas e cobertura da fonte
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      items: {type: array, items: {$ref: '#/components/schemas/Alert'}}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /events:
+    get:
+      summary: Desastres registrados
+      parameters:
+        - $ref: '#/components/parameters/OptionalIbgeCode'
+        - $ref: '#/components/parameters/Start'
+        - $ref: '#/components/parameters/End'
+        - $ref: '#/components/parameters/Phenomenon'
+        - {name: status, in: query, schema: {type: string, enum: [registered, recognized]}}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Desastres
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      items: {type: array, items: {$ref: '#/components/schemas/Event'}}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /events/{id}:
+    get:
+      summary: Desastre com danos e prejuízos
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Desastre. Listas vazias significam "não informado".
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Event'
+                  - type: object
+                    required: [damages, losses]
+                    properties:
+                      descriptions: {type: object, additionalProperties: {type: [string, 'null']}}
+                      damages: {type: array, items: {$ref: '#/components/schemas/Damage'}}
+                      losses: {type: array, items: {$ref: '#/components/schemas/Loss'}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /exposure/economy:
+    get:
+      summary: População, PIB e valor adicionado por setor, cada um com seu ano
+      parameters:
+        - $ref: '#/components/parameters/IbgeCode'
+      responses:
+        '200':
+          description: Indicadores
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Metric'}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /exposure/agriculture:
+    get:
+      summary: Produção agrícola por cultura
+      parameters:
+        - $ref: '#/components/parameters/IbgeCode'
+        - {name: year, in: query, description: 'Sem valor, usa o último ano disponível.', schema: {type: integer}}
+      responses:
+        '200':
+          description: Medidas por cultura. O campo dimension identifica a cultura.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Metric'}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /evidence/{fact_type}/{id}:
+    get:
+      summary: Proveniência de um valor
+      parameters:
+        - $ref: '#/components/parameters/FactType'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Proveniência
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Provenance'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /raw-records/{id}:
+    get:
+      summary: Baixa o payload original
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Arquivo original, sempre como anexo
+          headers:
+            Content-Disposition: {schema: {type: string}}
+            X-Content-Type-Options: {schema: {type: string, const: nosniff}}
+          content:
+            application/octet-stream: {}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /graph/evidence-chain/{disaster_id}:
+    get:
+      summary: Registros com possível associação a um desastre
+      parameters:
+        - {name: disaster_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: days_before, in: query, schema: {type: integer, minimum: 0, maximum: 30, default: 3}}
+        - {name: days_after, in: query, schema: {type: integer, minimum: 0, maximum: 30, default: 7}}
+      responses:
+        '200':
+          description: Subgrafo
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Graph'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/GraphUnavailable'}
+  /graph/neighborhood:
+    get:
+      summary: Vizinhos diretos de um nó
+      parameters:
+        - name: label
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [Territory, WeatherObservation, WeatherAlert, Disaster, Damage, EconomicLoss, EconomicActivity, Crop, DataSource]
+        - {name: id, in: query, required: true, schema: {type: string, maxLength: 64}}
+        - $ref: '#/components/parameters/Start'
+        - $ref: '#/components/parameters/End'
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+      responses:
+        '200':
+          description: Subgrafo de um salto
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Graph'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/GraphUnavailable'}
+  /data-sources/status:
+    get:
+      summary: Última coleta, atraso, cobertura e falhas por fonte
+      responses:
+        '200':
+          description: Estado das fontes
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/SourceStatus'}}
+  /health:
+    get:
+      summary: Saúde da API, do banco e do grafo
+      responses:
+        '200':
+          description: Banco disponível. O grafo pode estar degradado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [database, graph]
+                properties:
+                  database: {type: string, enum: [ok]}
+                  graph: {type: string, enum: [ok, unavailable]}
+        '503': {description: Banco indisponível}
+components:
+  parameters:
+    Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    IbgeCode: {name: ibge_code, in: query, required: true, schema: {type: string, pattern: '^35\d{5}$'}}
+    OptionalIbgeCode: {name: ibge_code, in: query, description: 'Sem valor, usa o estado inteiro.', schema: {type: string, pattern: '^35\d{5}$'}}
+    Start: {name: start, in: query, required: true, schema: {type: string, format: date}}
+    End: {name: end, in: query, required: true, schema: {type: string, format: date}}
+    Phenomenon: {name: phenomenon, in: query, description: Tipologia do Atlas, schema: {type: string, maxLength: 100}}
+    Limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+    Cursor: {name: cursor, in: query, schema: {type: string, maxLength: 200}}
+    FactType:
+      name: fact_type
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [territory, weather_observation, weather_alert, disaster, damage, economic_loss, municipal_indicator, agricultural_production]
+  responses:
+    Invalid:
+      description: Parâmetro inválido ou período acima do limite
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    NotFound:
+      description: Não encontrado
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    GraphUnavailable:
+      description: Grafo indisponível ou tempo de 10 s excedido
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+  schemas:
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail: {description: 'Texto, ou lista de erros de validação do FastAPI.', type: [string, array]}
+    EvidenceClass:
+      type: string
+      enum: [observed, estimated, forecast, alert, declared, recognized, unverified]
+    ValueStatus:
+      type: string
+      enum: [reported, not_available, not_applicable, suppressed]
+    FactRef:
+      type: object
+      description: Referência para /evidence/{fact_type}/{id}
+      required: [fact_type, id]
+      properties:
+        fact_type: {type: string}
+        id: {type: string, format: uuid}
+    Coverage:
+      type: object
+      required: [source_id, from, to, last_success_at]
+      properties:
+        source_id: {type: string}
+        from: {type: [string, 'null'], format: date}
+        to: {type: [string, 'null'], format: date}
+        last_success_at: {type: [string, 'null'], format: date-time}
+    Page:
+      type: object
+      required: [items, next_cursor, coverage]
+      properties:
+        items: {type: array}
+        next_cursor: {type: [string, 'null']}
+        coverage: {$ref: '#/components/schemas/Coverage'}
+    Territory:
+      type: object
+      required: [ibge_code, name, territory_type, ref]
+      properties:
+        ibge_code: {type: string}
+        name: {type: string}
+        territory_type: {type: string, enum: [state, municipality]}
+        ref: {$ref: '#/components/schemas/FactRef'}
+    Metric:
+      type: object
+      required: [key, label, value, value_status, unit, period, evidence_class, coverage, refs]
+      properties:
+        key: {type: string}
+        label: {type: string}
+        dimension: {type: [string, 'null'], description: Setor ou cultura}
+        value: {type: [number, 'null']}
+        value_status: {$ref: '#/components/schemas/ValueStatus'}
+        unit: {type: string}
+        period: {type: string, description: Ano ou intervalo ISO 8601}
+        price_base: {type: [string, 'null'], format: date, description: Nulo em valores nominais ou não monetários}
+        evidence_class: {$ref: '#/components/schemas/EvidenceClass'}
+        coverage: {$ref: '#/components/schemas/Coverage'}
+        refs:
+          type: array
+          description: Fatos que compõem o valor, até 100
+          items: {$ref: '#/components/schemas/FactRef'}
+        refs_truncated: {type: boolean, default: false}
+    Series:
+      type: object
+      required: [variable, unit, model, resolution_km, evidence_class, limitations, coverage, points]
+      properties:
+        variable: {type: string}
+        unit: {type: string}
+        model: {type: string}
+        resolution_km: {type: number}
+        evidence_class: {$ref: '#/components/schemas/EvidenceClass'}
+        limitations: {type: string}
+        coverage: {$ref: '#/components/schemas/Coverage'}
+        points:
+          type: array
+          description: Dias sem dado aparecem com value nulo e id nulo
+          items:
+            type: object
+            required: [date, value, id]
+            properties:
+              date: {type: string, format: date}
+              value: {type: [number, 'null']}
+              id: {type: [string, 'null'], format: uuid}
+    Alert:
+      type: object
+      required: [event, severity, valid_from, valid_to, ibge_codes, evidence_class, ref]
+      properties:
+        event: {type: string}
+        severity: {type: string}
+        description: {type: [string, 'null']}
+        valid_from: {type: string, format: date-time}
+        valid_to: {type: string, format: date-time}
+        ibge_codes: {type: array, items: {type: string}}
+        geometry: {type: [object, 'null']}
+        evidence_class: {$ref: '#/components/schemas/EvidenceClass'}
+        ref: {$ref: '#/components/schemas/FactRef'}
+    Event:
+      type: object
+      required: [id, protocol, ibge_code, municipality, cobrade, typology, started_on, registered_on, ended_on, recognition_status, evidence_class, ref]
+      properties:
+        id: {type: string, format: uuid}
+        protocol: {type: string}
+        ibge_code: {type: string}
+        municipality: {type: string}
+        cobrade: {type: string}
+        typology: {type: string}
+        started_on: {type: string, format: date}
+        registered_on: {type: string, format: date}
+        ended_on: {type: [string, 'null'], format: date}
+        recognition_status: {type: string, enum: [registered, recognized]}
+        evidence_class: {$ref: '#/components/schemas/EvidenceClass'}
+        ref: {$ref: '#/components/schemas/FactRef'}
+    Damage:
+      type: object
+      required: [category, item, measure, evidence_class, ref]
+      properties:
+        category: {type: string, enum: [human, material, environmental]}
+        item: {type: string}
+        measure: {type: string, enum: [count, amount, text]}
+        quantity: {type: [number, 'null']}
+        unit: {type: [string, 'null']}
+        text_value: {type: [string, 'null']}
+        amount_corrected: {type: [number, 'null']}
+        price_base: {type: [string, 'null'], format: date}
+        evidence_class: {$ref: '#/components/schemas/EvidenceClass'}
+        ref: {$ref: '#/components/schemas/FactRef'}
+    Loss:
+      type: object
+      required: [sector, loss_type, amount_nominal, amount_corrected, currency, price_base, evidence_class, ref]
+      properties:
+        sector: {type: string}
+        loss_type: {type: string, enum: [public, private]}
+        amount_nominal: {type: number}
+        amount_corrected: {type: [number, 'null']}
+        currency: {type: string, const: BRL}
+        price_base: {type: [string, 'null'], format: date}
+        evidence_class: {$ref: '#/components/schemas/EvidenceClass'}
+        ref: {$ref: '#/components/schemas/FactRef'}
+    Provenance:
+      type: object
+      required: [source, external_id, url, retrieved_at, source_updated_at, valid_period, release_version, raw_record_id, raw_locator, transformations, quality_status, evidence_class, limitations]
+      properties:
+        source:
+          type: object
+          required: [id, name, license, attribution]
+          properties:
+            id: {type: string}
+            name: {type: string}
+            license: {type: [string, 'null']}
+            attribution: {type: [string, 'null']}
+        external_id: {type: [string, 'null']}
+        url: {type: string}
+        retrieved_at: {type: string, format: date-time}
+        source_updated_at: {type: [string, 'null'], format: date-time}
+        valid_period: {type: [string, 'null']}
+        release_version: {type: [string, 'null']}
+        raw_record_id: {type: string, format: uuid}
+        raw_locator: {type: string}
+        transformations: {type: array, items: {type: string}}
+        quality_status: {type: string, enum: [ok, suspect]}
+        evidence_class: {$ref: '#/components/schemas/EvidenceClass'}
+        limitations: {type: string}
+    Graph:
+      type: object
+      required: [association_label, window, nodes, edges, truncated]
+      properties:
+        association_label: {type: string, const: possível associação}
+        window:
+          type: object
+          required: [from, to]
+          properties:
+            from: {type: string, format: date}
+            to: {type: string, format: date}
+        nodes:
+          type: array
+          items:
+            type: object
+            required: [id, label, properties]
+            properties:
+              id: {type: string}
+              label: {type: string}
+              properties: {type: object}
+        edges:
+          type: array
+          items:
+            type: object
+            required: [from, to, type, properties]
+            properties:
+              from: {type: string}
+              to: {type: string}
+              type: {type: string}
+              properties: {type: object}
+        truncated: {type: boolean}
+    SourceStatus:
+      type: object
+      required: [source_id, name, last_run_status, last_run_at, last_success_at, is_late, coverage, open_issues]
+      properties:
+        source_id: {type: string}
+        name: {type: string}
+        last_run_status: {type: [string, 'null'], enum: [running, succeeded, partial, failed, null]}
+        last_run_at: {type: [string, 'null'], format: date-time}
+        last_success_at: {type: [string, 'null'], format: date-time}
+        last_error: {type: [string, 'null'], description: Mensagem sem segredos}
+        is_late: {type: boolean}
+        coverage: {$ref: '#/components/schemas/Coverage'}
+        municipalities_covered: {type: [integer, 'null']}
+        open_issues: {type: integer}
