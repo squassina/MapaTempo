@@ -7,6 +7,10 @@ services:
     ports: ["127.0.0.1:8000:8000"]
   tools:
     build: {target: dev}
+  migrate:
+    build: {target: dev}
+  seed:
+    build: {target: dev}
   # Interface do PuppyGraph e seu chat com IA, só para esta máquina. A rede egress permite chamar a API do modelo.
   puppygraph:
     environment:
@@ -20,3 +24,24 @@ services:
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:8081:8081"]
     networks: [internal, egress]
+  # Servidor de IA local para a tela Perguntar e o chat do PuppyGraph. Use no .env: AI_BASE_URL=http://llama:8080/v1
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan
+    restart: unless-stopped
+    command: [-hf, "Qwen/Qwen3-14B-GGUF:Q4_K_M", --alias, local, --jinja, -ngl, "99", -c, "16384", -np, "1"]
+    environment:
+      LLAMA_CACHE: /models
+      LLAMA_ARG_HOST: 0.0.0.0
+      LLAMA_ARG_PORT: "8080"
+      LLAMA_API_KEY: ${AI_API_KEY:?defina AI_API_KEY em .env}
+    devices: [/dev/dri:/dev/dri]
+    volumes:
+      - llama-models:/models
+    # A rede egress baixa o modelo do Hugging Face na primeira vez.
+    networks: [internal, egress]
+
+volumes:
+  # shortcut: reusa os ~10 GB de modelos já baixados pelo projeto zero-etl; troque por um volume próprio se ele sumir.
+  llama-models:
+    external: true
+    name: zero-etl_llama-models

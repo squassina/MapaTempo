@@ -10,6 +10,18 @@ x-backend: &backend
     - raw:/data/raw
   networks: [internal, egress]
 
+x-tools: &tools
+  environment:
+    DATABASE_URL: postgresql://app_rw:${DB_APP_PASSWORD}@db:5432/mapatempo
+    DATABASE_OWNER_URL: postgresql://mapatempo_owner:${DB_OWNER_PASSWORD}@db:5432/mapatempo
+    DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+    DB_GRAPH_PASSWORD: ${DB_GRAPH_PASSWORD:?defina DB_GRAPH_PASSWORD em .env}
+    PUPPYGRAPH_HOST: puppygraph
+    PUPPYGRAPH_PASSWORD: ${PUPPYGRAPH_PASSWORD}
+    RAW_DIR: /data/raw
+  depends_on:
+    db: {condition: service_healthy}
+
 services:
   db:
     image: postgis/postgis:17-3.7
@@ -60,27 +72,44 @@ services:
     extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       db: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
     healthcheck:
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
       interval: 10s
       timeout: 5s
       retries: 12
 
-  # Migrações, carga do schema do grafo e testes. Só este serviço recebe a senha do dono do banco.
+  # Migrações, carga do schema do grafo e testes. Só estes serviços recebem a senha do dono do banco.
   tools:
-    <<: *backend
+    <<: [*backend, *tools]
     restart: "no"
     profiles: [tools]
-    environment:
-      DATABASE_URL: postgresql://app_rw:${DB_APP_PASSWORD}@db:5432/mapatempo
-      DATABASE_OWNER_URL: postgresql://mapatempo_owner:${DB_OWNER_PASSWORD}@db:5432/mapatempo
-      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
-      DB_GRAPH_PASSWORD: ${DB_GRAPH_PASSWORD:?defina DB_GRAPH_PASSWORD em .env}
-      PUPPYGRAPH_HOST: puppygraph
-      PUPPYGRAPH_PASSWORD: ${PUPPYGRAPH_PASSWORD}
-      RAW_DIR: /data/raw
+
+  # Roda a cada "up": cria os papéis e as tabelas antes de a API subir.
+  migrate:
+    <<: [*backend, *tools]
+    restart: "no"
+    command: [alembic, upgrade, head]
+
+  # Só sob demanda (./update-data.sh): carrega o schema do grafo e coleta as fontes (IBGE primeiro).
+  # Uma fonte que falha não impede as outras; o serviço termina com erro e o log diz qual.
+  seed:
+    <<: [*backend, *tools]
+    restart: "no"
+    profiles: [seed]
+    command:
+      - sh
+      - -c
+      - |
+        rc=0
+        python -m mapatempo.graph_schema || rc=1
+        for source in ibge sidra atlas inmet open_meteo; do
+          python -m mapatempo.ingest $$source || rc=1
+        done
+        exit $$rc
     depends_on:
-      db: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+      puppygraph: {condition: service_healthy}
 
   oauth2-proxy:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
