@@ -51,6 +51,19 @@ Do SIDRA, `raw.sidra_cell` guarda cada célula com os símbolos do IBGE. O senti
 
 Só os nomes e as malhas do IBGE são gravados direto, em `app.territory`.
 
+## Consultar o grafo no PuppyGraph
+
+Em desenvolvimento, a interface do PuppyGraph abre em `http://127.0.0.1:8081`, só nesta máquina. Entre com o usuário `puppygraph` e a senha `PUPPYGRAPH_PASSWORD` do `.env`. Em produção ela fica fechada e com a IA desligada.
+
+- **Query**: consultas em openCypher.
+- **Chat**: perguntas em português. Exige uma chave da API da Anthropic, em `AI_API_KEY` no `.env` (depois, `docker compose up -d puppygraph` e a carga do schema). Use o modo **Query**, que não altera o grafo.
+
+O chat envia ao provedor do modelo os nomes das tabelas, amostras de linhas e resultados. O PuppyGraph só lê o schema `graph`, que não contém o registro de acesso nem as descrições livres do Atlas. Cada pergunta é cobrada na conta da chave.
+
+As respostas da IA não passam pelas regras das telas. Confira a consulta gerada, e lembre que danos materiais e prejuízos não podem ser somados, que falta de registro não é zero e que proximidade não é causa.
+
+Mudanças feitas no grafo pela interface se perdem na próxima carga do `puppygraph/schema.json`.
+
 ## Produção
 
 1. Preencha a segunda parte do `.env` (domínio e OIDC). No provedor, registre `https://DOMINIO/oauth2/callback`.

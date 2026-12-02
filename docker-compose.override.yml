@@ -7,3 +7,10 @@ services:
     ports: ["127.0.0.1:8000:8000"]
   tools:
     build: {target: dev}
+  # Interface do PuppyGraph e seu chat com IA, só para esta máquina. A rede egress permite chamar a API do modelo.
+  puppygraph:
+    environment:
+      AI_ENABLED: "true"
+      AI_API_KEY: ${AI_API_KEY:-}
+    ports: ["127.0.0.1:8081:8081"]
+    networks: [internal, egress]
