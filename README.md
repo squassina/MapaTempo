@@ -13,10 +13,10 @@ Docker com Compose, CPU com AVX2, 16 GB de RAM (o PuppyGraph pede 8 GB livres) e
 
 ```bash
 cp .env.example .env     # defina as quatro senhas; "openssl rand -hex 16" serve para cada uma
-./full-load-start.sh     # sobe o sistema e carrega os dados (a primeira coleta leva horas)
+./full-load-start.sh --dev     # sobe o sistema e carrega os dados (a primeira coleta leva horas)
 ```
 
-Depois da primeira vez:
+Sem `--dev`, os scripts usam só `docker-compose.yml` com o perfil `prod`, como em produção. Depois da primeira vez:
 
 - `./quick-start.sh` sobe o sistema com os dados que já estão carregados.
 - `./update-data.sh` atualiza o schema do grafo e todas as fontes.
@@ -74,7 +74,7 @@ AI_API_KEY=UMA_CHAVE
 docker compose up -d --wait api
 ```
 
-Em desenvolvimento, o serviço `llama` do `docker-compose.override.yml` já roda o Qwen3-14B com GPU Vulkan. Use `AI_BASE_URL=http://llama:8080/v1`, `AI_MODEL=local` e uma chave qualquer em `AI_API_KEY`.
+Em desenvolvimento, o serviço `llama` do `docker-compose.override.yml` roda o Qwen3-14B com GPU Vulkan (`/dev/dri`). Ligue-o no `.env` com `COMPOSE_PROFILES=llama`, `AI_BASE_URL=http://llama:8080/v1`, `AI_MODEL=local` e uma chave qualquer em `AI_API_KEY`. O modelo (~9 GB) é baixado na primeira vez; `LLAMA_MODELS_VOLUME` aponta para um volume que já tenha modelos.
 
 - **Modelo**: use um com suporte a ferramentas. Um de 4B, só na CPU, acertou as consultas simples e levou de 5 a 7 minutos por pergunta. Com GPU e um modelo maior, espere respostas mais rápidas e mais acertos.
 - **Rede**: o llama.cpp atende sem criptografia. Use-o em rede de confiança ou atrás de um proxy HTTPS, e sempre com `--api-key`.

@@ -24,16 +24,18 @@ services:
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:8081:8081"]
     networks: [internal, egress]
-  # Servidor de IA local para a tela Perguntar e o chat do PuppyGraph. Use no .env: AI_BASE_URL=http://llama:8080/v1
+  # Servidor de IA local para a tela Perguntar e o chat do PuppyGraph. Precisa de GPU em /dev/dri.
+  # Ligue com COMPOSE_PROFILES=llama e AI_BASE_URL=http://llama:8080/v1 no .env.
   llama:
     image: ghcr.io/ggml-org/llama.cpp:server-vulkan
+    profiles: [llama]
     restart: unless-stopped
     command: [-hf, "Qwen/Qwen3-14B-GGUF:Q4_K_M", --alias, local, --jinja, -ngl, "99", -c, "16384", -np, "1"]
     environment:
       LLAMA_CACHE: /models
       LLAMA_ARG_HOST: 0.0.0.0
       LLAMA_ARG_PORT: "8080"
-      LLAMA_API_KEY: ${AI_API_KEY:?defina AI_API_KEY em .env}
+      LLAMA_API_KEY: ${AI_API_KEY:-}
     devices: [/dev/dri:/dev/dri]
     volumes:
       - llama-models:/models
@@ -41,7 +43,6 @@ services:
     networks: [internal, egress]
 
 volumes:
-  # shortcut: reusa os ~10 GB de modelos já baixados pelo projeto zero-etl; troque por um volume próprio se ele sumir.
+  # O modelo (~9 GB) é baixado na primeira vez. LLAMA_MODELS_VOLUME reaproveita um volume que já tenha modelos.
   llama-models:
-    external: true
-    name: zero-etl_llama-models
+    name: ${LLAMA_MODELS_VOLUME:-mapatempo_llama-models}
