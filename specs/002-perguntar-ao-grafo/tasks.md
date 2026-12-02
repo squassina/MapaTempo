@@ -7,4 +7,4 @@
 - [X] T005 [US1] Criar `frontend/src/pages/Ask.tsx` e seus testes em `frontend/tests/ask.test.tsx`
 - [X] T006 [US2] Configurar `AI_BASE_URL`, `AI_MODEL` e `AI_API_KEY` em `docker-compose.yml`, `docker-compose.override.yml` e `.env.example`, e documentar em `README.md`
 - [X] T007 Testar de ponta a ponta com um llama.cpp real
-- [ ] T008 Medir SC-003 com 10 perguntas reais e o modelo escolhido pelo responsável
+- [ ] T008 Medir SC-003 com 10 perguntas reais e o modelo escolhido pelo responsável. Até atingir 8 de 10, manter `AI_BASE_URL` vazio em produção (FR-009)

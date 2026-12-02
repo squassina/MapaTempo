@@ -76,6 +76,7 @@ docker compose up -d --wait api
 
 Em desenvolvimento, o serviço `llama` do `docker-compose.override.yml` roda o Qwen3-14B com GPU Vulkan (`/dev/dri`). Ligue-o no `.env` com `COMPOSE_PROFILES=llama`, `AI_BASE_URL=http://llama:8080/v1`, `AI_MODEL=local` e uma chave qualquer em `AI_API_KEY`. O modelo (~9 GB) é baixado na primeira vez; `LLAMA_MODELS_VOLUME` aponta para um volume que já tenha modelos.
 
+- **Produção**: deixe `AI_BASE_URL` vazio até o modelo acertar pelo menos 8 das 10 perguntas do SC-003 (`specs/002-perguntar-ao-grafo/spec.md`). Ao trocar de modelo, meça de novo.
 - **Modelo**: use um com suporte a ferramentas. Um de 4B, só na CPU, acertou as consultas simples e levou de 5 a 7 minutos por pergunta. Com GPU e um modelo maior, espere respostas mais rápidas e mais acertos.
 - **Rede**: o llama.cpp atende sem criptografia. Use-o em rede de confiança ou atrás de um proxy HTTPS, e sempre com `--api-key`.
 - **Limites**: 6 consultas, 100 linhas cada, 10 minutos e uma pergunta por vez.

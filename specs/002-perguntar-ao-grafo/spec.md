@@ -14,6 +14,8 @@
 
 - Q: Qual serviço de IA? → A: Um servidor llama.cpp do próprio responsável, em outra máquina. Sem custo por pergunta e sem provedor externo.
 - Q: Usar o chat do PuppyGraph? → A: Não. O chat é da aplicação, e o PuppyGraph executa as consultas.
+- Q: O que uma resposta precisa acertar para contar como correta no SC-003? → A: Os nomes e números do texto coincidem com o resultado conhecido, e o texto não viola nenhuma regra do FR-005.
+- Q: Se o modelo acertar menos de 8 das 10 perguntas, a tela continua disponível aos analistas? → A: Não. O recurso fica desligado em produção até que um modelo alcance 8 de 10.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -64,12 +66,13 @@ O analista vê qual modelo está em uso e se o servidor responde.
 - **FR-006**: Dados e perguntas MUST ser enviados apenas ao servidor configurado pelo operador. O usuário MUST NOT poder alterá-lo.
 - **FR-007**: Perguntas, consultas e respostas MUST ser registradas com o usuário e a data, com a mesma retenção do registro de acesso.
 - **FR-008**: A falta ou a falha da IA MUST NOT afetar as demais telas.
+- **FR-009**: O recurso MUST ficar desligado em produção até que o modelo configurado atinja o SC-003.
 
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: 100% das respostas com dados mostram a consulta e a tabela que as sustentam.
 - **SC-002**: 100% das consultas que tentam alterar dados são recusadas.
-- **SC-003**: Em um conjunto de 10 perguntas reais com resposta conhecida, pelo menos 8 respostas coincidem com os dados. Depende do modelo escolhido e deve ser medido com ele.
+- **SC-003**: Em um conjunto de 10 perguntas reais com resposta conhecida, pelo menos 8 respostas são corretas: os nomes e números do texto coincidem com o resultado conhecido, e o texto não viola nenhuma regra do FR-005. Uma tabela certa com texto errado não conta. Depende do modelo escolhido e deve ser medido com ele.
 
 ## Assumptions
 
