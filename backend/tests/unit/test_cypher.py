@@ -26,6 +26,13 @@ def test_limit_is_added_or_capped():
         ("MATCH (d:Desastre) RETURN d.typology", "Nó inexistente: Desastre"),
         ("MATCH (d:Disaster)-[:LOCATED_IN]->(t:Territory) RETURN t.name", "Relação inexistente: LOCATED_IN"),
         ("MATCH (d:Disaster) RETURN d.end_date", "Propriedade inexistente: end_date"),
+        (
+            "MATCH (e:EconomicActivity)-[:EXPOSED_TO]->(t:Territory) WHERE e.year = 2021 RETURN e.name",
+            r"year não é propriedade de EconomicActivity. Está em EXPOSED_TO. .*\[r:EXPOSED_TO\].* r.year",
+        ),
+        ("MATCH (d:Disaster)-[:OCCURRED_IN]->(t:Territory) RETURN t.typology", "Está em Disaster"),
+        ("MATCH (e:EconomicActivity {year: 2021})-[:EXPOSED_TO]->(t:Territory) RETURN t.name", "Está em EXPOSED_TO"),
+        ("MATCH (t:Territory {nome: 'Ubatuba'}) RETURN t.name", "nome não é propriedade de Territory. Válidas: .*name"),
         ("MATCH (n:Territory)-[:OCCURRED_IN]->(d:Disaster) RETURN d.typology", "OCCURRED_IN liga Disaster a Territory"),
         (
             "MATCH (b:Territory {name: 'X'})-[:BORDERS]->(n:Territory) MATCH (n)-[:OCCURRED_IN]->(d:Disaster) "
@@ -53,6 +60,9 @@ def test_words_inside_strings_and_valid_paths_are_accepted():
     validate("MATCH (c:Crop)<-[p:PRODUCES]-(t:Territory)<-[:OCCURRED_IN]-(d:Disaster) RETURN c.name, p.year")
     validate("MATCH (t:Territory)-[:OCCURRED_IN]-(d:Disaster) RETURN t.name")
     validate("MATCH (d:Disaster)-[:HAS_DAMAGE|HAS_LOSS]->(x) RETURN d.typology, x.item, x.sector")
+    validate("MATCH (e:EconomicActivity)-[r:EXPOSED_TO {year: 2021}]->(t:Territory {name: 'X'}) RETURN r.value_added")
+    validate("MATCH (d:Disaster)-[:HAS_DAMAGE]->(x:Damage) WITH d, sum(x.quantity) AS n RETURN d.typology, n")
+    validate("MATCH (x:Damage) RETURN x.item AS i UNION MATCH (x:EconomicLoss) RETURN x.sector AS i")
 
 
 def test_examples_given_to_the_model_are_valid():

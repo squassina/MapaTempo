@@ -4,7 +4,7 @@
 
 ## Summary
 
-A API recebe a pergunta, conversa com um servidor llama.cpp e oferece a ele uma única ferramenta: consultar o grafo em Cypher. O backend valida e executa cada consulta no PuppyGraph e transmite o andamento à tela.
+A API recebe a pergunta, conversa com o serviço de IA configurado e oferece a ele uma única ferramenta: consultar o grafo em Cypher. O backend valida e executa cada consulta no PuppyGraph e transmite o andamento à tela.
 
 ## Technical Context
 
@@ -22,9 +22,11 @@ Mesma base da feature 001, sem dependência nova: HTTPX fala com `/v1/chat/compl
 
 ## Decisões
 
-- **Servidor próprio**: `AI_BASE_URL`, `AI_MODEL` e `AI_API_KEY` no `.env`. Sem `AI_BASE_URL`, o recurso fica desligado. As mesmas variáveis configuram o chat do próprio PuppyGraph em desenvolvimento.
+- **Serviço de IA à escolha do operador**: `AI_BASE_URL`, `AI_MODEL` e `AI_API_KEY` no `.env` apontam para um servidor próprio, Claude, OpenAI ou Gemini. Todos oferecem a API de chat da OpenAI, então há um só cliente, com pequenos ajustes por endereço. Sem `AI_BASE_URL`, o recurso fica desligado. As mesmas variáveis configuram o chat do próprio PuppyGraph em desenvolvimento, salvo se `PUPPYGRAPH_AI_*` indicar outro provedor (Claude, OpenAI ou Gemini). A tela Perguntar não usa as variáveis `PUPPYGRAPH_AI_*`.
+- **Novas tentativas**: HTTP 503 e 529 são repetidos após 2, 4, 8, 16 e 32 s, ou após o `Retry-After`, se for maior e de até 60 s. Nunca além do tempo da pergunta. HTTP 429 não espera: passa ao modelo seguinte de `AI_MODEL` ou, sem outro, orienta o usuário.
 - **Cypher escrito pelo modelo**: permite perguntas que ninguém previu. Como modelos locais erram nomes, o backend confere labels, relações e propriedades com o `puppygraph/schema.json` e devolve o erro ao modelo. Sem essa conferência, o PuppyGraph responderia vazio, o que pareceria ausência de dados.
 - **Direção das relações**: o validador confere também o sentido das setas. No teste com um modelo real, uma seta invertida voltou vazia e gerou a resposta falsa "nenhum registro". Com a conferência, o modelo recebeu o motivo, corrigiu e acertou.
+- **Dono de cada propriedade**: o validador confere se a propriedade pertence ao nó ou à relação da própria variável. No teste, `year` usado no nó, e não na relação, voltou vazio e gerou a resposta falsa "não há registros".
 - **Cancelamento**: a conversa é assíncrona. Quando a pessoa cancela ou fecha a tela, a conexão é encerrada, o llama.cpp para de gerar e a fila é liberada.
 - **Somente leitura em duas camadas**: a validação recusa comandos de escrita e `CALL`, e o PuppyGraph usa um papel do banco que só lê o schema `graph`.
 - **Transmissão por SSE**: um modelo local pode levar minutos.

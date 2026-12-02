@@ -11,7 +11,7 @@ interface Turn {
   question: string;
   queries: Query[];
   step: number;
-  answer?: { text: string; consulted: boolean };
+  answer?: { text: string; consulted: boolean; model: string };
   error?: string;
 }
 
@@ -87,7 +87,7 @@ function TurnView({ turn, running }: { turn: Turn; running: boolean }) {
       {turn.error && <p className="state-error" role="alert">{turn.error}</p>}
       {turn.answer && (
         <section className="card" aria-label="Resposta">
-          <EvidenceBadge value="unverified" /> <small>Resposta gerada por IA. Confira com os dados consultados acima. Proximidade no tempo e no espaço não demonstra causa.</small>
+          <EvidenceBadge value="unverified" /> <small>Resposta gerada por IA ({turn.answer.model}). Confira com os dados consultados acima. Proximidade no tempo e no espaço não demonstra causa.</small>
           {!turn.answer.consulted && <p className="notice">⚠ Esta resposta não se baseia nos dados: nenhuma consulta funcionou.</p>}
           {mixesDamageAndLoss(turn.queries) && <p className="notice">⚠ As consultas usam danos e prejuízos. O mesmo montante pode estar nos dois: desconsidere qualquer soma entre eles.</p>}
           <p className="answer">{turn.answer.text}</p>
@@ -142,7 +142,7 @@ export function Ask() {
           <p className="notice">
             {!enabled && "A IA não está configurada neste servidor. O restante do sistema funciona normalmente."}
             {enabled && !reachable && `⚠ O servidor de IA não está respondendo. Modelo configurado: ${model}.`}
-            {enabled && reachable && `✔ Modelo em uso: ${model}. As perguntas são registradas com o seu usuário e ficam no servidor configurado pelo operador.`}
+            {enabled && reachable && `✔ Modelo em uso: ${model}. As perguntas são registradas com o seu usuário e enviadas, com os dados consultados, ao serviço de IA configurado pelo operador.`}
           </p>
         )}
       </AsyncState>

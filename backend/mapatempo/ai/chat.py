@@ -1,5 +1,9 @@
-"""Conversa com um servidor compatível com a API de chat da OpenAI, como o llama.cpp, que consulta o grafo."""
+"""Conversa com um serviço de IA que segue a API de chat da OpenAI e consulta o grafo.
 
+Servem o llama.cpp e os endereços compatíveis do Claude, da OpenAI e do Gemini.
+"""
+
+import asyncio
 import json
 import logging
 import re
@@ -23,6 +27,16 @@ MAX_CALLS = 3
 TOTAL_SECONDS = 600
 RESULT_CHARS = 6000
 ANSWER_TOKENS = 4096
+# Nestes serviços o raciocínio também conta no limite.
+REASONING_TOKENS = 16384
+# Serviço sobrecarregado ou modelo ainda carregando. O 529 não é padrão do HTTP: é da API do Claude.
+BUSY_STATUS = (503, 529)
+RETRY_WAITS = (2, 4, 8, 16, 32)
+MAX_RETRY_WAIT = 60
+NO_QUOTA = (
+    "O limite de uso da IA acabou em todos os modelos configurados. Espere um minuto e pergunte de novo. Se continuar, "
+    "peça ao responsável pelo sistema para configurar outro modelo ou provedor, ou aumentar o limite da conta."
+)
 
 TOOL = {
     "type": "function",
@@ -143,9 +157,15 @@ def instructions(db: Connection) -> str:
     )
 
 
+def _host() -> str:
+    return httpx.URL(settings().ai_base_url).host
+
+
 def _connection() -> dict[str, Any]:
     config = settings()
     headers = {"Authorization": f"Bearer {config.ai_api_key}"} if config.ai_api_key else {}
+    if _host() == "api.anthropic.com":
+        headers["anthropic-version"] = "2023-06-01"
     return {"base_url": config.ai_base_url.rstrip("/") + "/", "headers": headers}
 
 
@@ -157,25 +177,52 @@ def is_up() -> bool:
         return False
 
 
+async def _post(client: httpx.AsyncClient, body: dict[str, Any], models: list[str], seconds: float) -> httpx.Response:
+    """Sem cota (429), passa ao modelo seguinte e tira o esgotado de models. Sobrecarregado, espera e repete."""
+    deadline = time.monotonic() + seconds
+    waits = iter(RETRY_WAITS)
+    while True:
+        left = max(1.0, deadline - time.monotonic())
+        response = await client.post(
+            "chat/completions", json=body | {"model": models[0]}, timeout=httpx.Timeout(left, connect=5)
+        )
+        if response.status_code == 429 and len(models) > 1:
+            log.warning("limite de uso de %s: passando para %s", models.pop(0), models[0])
+            continue
+        wait = next(waits, None) if response.status_code in BUSY_STATUS else None
+        if wait is None:
+            return response
+        asked = response.headers.get("retry-after", "")
+        wait = max(wait, int(asked) if asked.isdecimal() else 0)
+        if wait > MAX_RETRY_WAIT or time.monotonic() + wait >= deadline:
+            return response
+        log.warning("servidor de IA ocupado (HTTP %s): nova tentativa em %s s", response.status_code, wait)
+        await asyncio.sleep(wait)
+
+
 async def _complete(
-    client: httpx.AsyncClient, messages: list[dict[str, Any]], tools: bool, seconds: float
+    client: httpx.AsyncClient, models: list[str], messages: list[dict[str, Any]], tools: bool, seconds: float
 ) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "model": settings().ai_model,
-        "messages": messages,
-        "temperature": 0,
-        "max_tokens": ANSWER_TOKENS,
-    }
+    body: dict[str, Any] = {"messages": messages}
+    # Os modelos atuais da OpenAI e da Anthropic recusam temperature, e a OpenAI recusa max_tokens.
+    if _host() in ("api.openai.com", "api.anthropic.com"):
+        body["max_completion_tokens"] = REASONING_TOKENS
+        if _host() == "api.openai.com":
+            body["reasoning_effort"] = "none"  # Sem isto, a OpenAI recusa ferramentas nesta API desde o GPT-5.4.
+    else:
+        body |= {"temperature": 0, "max_tokens": ANSWER_TOKENS}
     if tools:
         body["tools"] = [TOOL]
     try:
-        response = await client.post("chat/completions", json=body, timeout=httpx.Timeout(max(1.0, seconds), connect=5))
+        response = await _post(client, body, models, seconds)
         response.raise_for_status()
         message = response.json()["choices"][0]["message"]
     except httpx.TimeoutException as error:
         raise AiError("O servidor de IA demorou demais para responder") from error
     except httpx.HTTPStatusError as error:
         log.error("servidor de IA: HTTP %s: %s", error.response.status_code, error.response.text[:1000])
+        if error.response.status_code == 429:
+            raise AiError(NO_QUOTA) from error
         raise AiError(f"O servidor de IA recusou o pedido (HTTP {error.response.status_code})") from error
     except httpx.HTTPError as error:
         log.error("servidor de IA: %s", error)
@@ -254,6 +301,7 @@ async def converse(system: str, question: str, history: list[dict[str, str]]) ->
     messages.append({"role": "user", "content": question})
     deadline = time.monotonic() + TOTAL_SECONDS
     consulted = False
+    models = list(settings().ai_models)
     async with httpx.AsyncClient(**_connection()) as client:
         for step in range(MAX_STEPS + 1):
             yield {"type": "thinking", "step": step + 1}
@@ -262,13 +310,13 @@ async def converse(system: str, question: str, history: list[dict[str, str]]) ->
                 messages.append(
                     {"role": "user", "content": "Responda agora, só com os dados já obtidos. Diga o que faltou."}
                 )
-            message = await _complete(client, messages, not last, deadline - time.monotonic())
+            message = await _complete(client, models, messages, not last, deadline - time.monotonic())
             calls = [] if last else (message.get("tool_calls") or [])
             if not calls:
                 answer = _clean(message.get("content"))
                 if not answer:
                     raise AiError("O modelo não produziu uma resposta")
-                yield {"type": "answer", "text": answer, "consulted": consulted}
+                yield {"type": "answer", "text": answer, "consulted": consulted, "model": models[0]}
                 return
             messages.append({"role": "assistant", "content": message.get("content") or "", "tool_calls": calls})
             for position, call in enumerate(calls):

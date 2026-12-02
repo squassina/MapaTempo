@@ -42,7 +42,11 @@ def status() -> dict[str, Any]:
     """Sem o endereço do servidor, que é configuração do operador."""
     config = settings()
     enabled = bool(config.ai_base_url)
-    return {"enabled": enabled, "reachable": enabled and chat.is_up(), "model": config.ai_model if enabled else None}
+    return {
+        "enabled": enabled,
+        "reachable": enabled and chat.is_up(),
+        "model": config.ai_models[0] if enabled else None,
+    }
 
 
 def _instructions() -> str:
@@ -61,7 +65,7 @@ async def _events(request: Ask, user: str) -> AsyncIterator[dict[str, Any]]:
         return
     started = time.monotonic()
     queries: list[dict[str, Any]] = []
-    answer = error = None
+    answer = error = model = None
     try:
         system = await run_in_threadpool(_instructions)
         async for event in chat.converse(system, request.question, [t.model_dump() for t in request.history]):
@@ -69,7 +73,7 @@ async def _events(request: Ask, user: str) -> AsyncIterator[dict[str, Any]]:
                 queries.append({"cypher": event["cypher"], "rows": len(event["rows"]), "error": event["error"]})
                 event["sources"] = await run_in_threadpool(_with_coverage, event["sources"])
             elif event["type"] == "answer":
-                answer = event["text"]
+                answer, model = event["text"], event["model"]
             yield event
     except chat.AiError as failure:
         error = str(failure)
@@ -87,17 +91,25 @@ async def _events(request: Ask, user: str) -> AsyncIterator[dict[str, Any]]:
         _busy.release()
         outcome = error or (None if answer else "cancelada")
         with anyio.CancelScope(shield=True):
-            await run_in_threadpool(_record, user, request.question, queries, answer, outcome, started)
+            await run_in_threadpool(_record, user, model, request.question, queries, answer, outcome, started)
 
 
-def _record(user: str, question: str, queries: list, answer: str | None, error: str | None, started: float) -> None:
+def _record(
+    user: str,
+    model: str | None,
+    question: str,
+    queries: list,
+    answer: str | None,
+    error: str | None,
+    started: float,
+) -> None:
     try:
         with pool().connection() as conn:
             conn.execute(
                 """INSERT INTO app.ask_log (user_email, model, question, queries, answer, error, duration_ms)
                    VALUES (%s, %s, %s, %s, %s, %s, %s)""",
                 [
-                    user[:320], settings().ai_model, question, Jsonb(queries), answer, error,
+                    user[:320], model or settings().ai_models[0], question, Jsonb(queries), answer, error,
                     round((time.monotonic() - started) * 1000),
                 ],
             )  # fmt: skip

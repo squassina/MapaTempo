@@ -54,9 +54,24 @@ Do SIDRA, `raw.sidra_cell` guarda cada célula com os símbolos do IBGE. O senti
 
 Só os nomes e as malhas do IBGE são gravados direto, em `app.territory`.
 
-## Perguntar com IA (llama.cpp)
+## Perguntar com IA
 
-A tela **Perguntar** responde em português com consultas ao grafo. Ela usa um servidor seu, compatível com a API da OpenAI, e nenhum dado vai para outro provedor. Na máquina do modelo:
+A tela **Perguntar** responde em português com consultas ao grafo. Escolha no `.env` um serviço de IA: um servidor seu, Claude, OpenAI ou Gemini.
+
+| Serviço | `AI_BASE_URL` | `AI_MODEL` (exemplo) | Testado |
+|---|---|---|---|
+| Servidor próprio (llama.cpp) | `http://ENDERECO_DA_MAQUINA:8080/v1` | qualquer nome | sim |
+| Claude | `https://api.anthropic.com/v1/` | `claude-opus-5-5` | não |
+| OpenAI | `https://api.openai.com/v1` | `gpt-5.6` | não |
+| Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-3.5-flash-lite` | sim |
+
+Preencha também `AI_API_KEY` e rode `docker compose up -d --wait api`. O `.env.example` traz os mesmos valores.
+
+**Privacidade**: com um servidor seu, nenhum dado sai para outro provedor. Com Claude, OpenAI ou Gemini, as perguntas, as instruções e os dados consultados vão para essa empresa, que pode cobrar pelo uso. Confira os termos do plano antes de usar.
+
+### Servidor próprio
+
+Na máquina do modelo:
 
 ```bash
 llama-server -m modelo.gguf --jinja -c 16384 -np 1 --host 0.0.0.0 --port 8080 --api-key UMA_CHAVE
@@ -76,9 +91,14 @@ docker compose up -d --wait api
 
 Em desenvolvimento, o serviço `llama` do `docker-compose.override.yml` roda o Qwen3-14B com GPU Vulkan (`/dev/dri`). Ligue-o no `.env` com `COMPOSE_PROFILES=llama`, `AI_BASE_URL=http://llama:8080/v1`, `AI_MODEL=local` e uma chave qualquer em `AI_API_KEY`. O modelo (~9 GB) é baixado na primeira vez; `LLAMA_MODELS_VOLUME` aponta para um volume que já tenha modelos.
 
-- **Produção**: deixe `AI_BASE_URL` vazio até o modelo acertar pelo menos 8 das 10 perguntas do SC-003 (`specs/002-perguntar-ao-grafo/spec.md`). Ao trocar de modelo, meça de novo.
+### Antes de usar
+
+- **Produção**: deixe `AI_BASE_URL` vazio até o modelo acertar pelo menos 8 das 10 perguntas do SC-003 (`specs/002-perguntar-ao-grafo/spec.md`). Ao trocar de modelo, meça de novo. Em desenvolvimento, `docker compose run --rm tools python -m tests.performance.accuracy` faz as perguntas e mostra o resultado conhecido ao lado de cada resposta, para você julgar.
 - **Modelo**: use um com suporte a ferramentas. Um de 4B, só na CPU, acertou as consultas simples e levou de 5 a 7 minutos por pergunta. Com GPU e um modelo maior, espere respostas mais rápidas e mais acertos.
 - **Rede**: o llama.cpp atende sem criptografia. Use-o em rede de confiança ou atrás de um proxy HTTPS, e sempre com `--api-key`.
+- **OpenAI**: use um modelo que aceite ferramentas na API Chat Completions. Os da família GPT-6 exigem outra API e não funcionam aqui.
+- **Limite de uso (HTTP 429)**: `AI_MODEL` aceita vários modelos do mesmo serviço, separados por vírgula, como `gemini-3.5-flash-lite,gemini-3.1-flash-lite`. Quando o limite de um acaba, o seguinte continua a pergunta, e a resposta mostra qual a escreveu. Se todos acabarem, a tela diz o que fazer. No plano gratuito do Gemini, o limite é por minuto, e cada pergunta usa vários pedidos. Meça cada modelo da lista antes de usá-lo em produção.
+- **Serviço sobrecarregado (HTTP 503, ou 529, código próprio da API do Claude)**: o sistema espera e tenta de novo até 5 vezes, por cerca de 1 minuto.
 - **Limites**: 6 consultas, 100 linhas cada, 10 minutos e uma pergunta por vez.
 - **Registro**: perguntas, consultas e respostas ficam em `app.ask_log` por 180 dias, com o usuário. `infra/maintenance.sh` apaga as antigas.
 
@@ -89,7 +109,7 @@ A resposta é sempre marcada como não verificada. Confira com as tabelas, que m
 Em desenvolvimento, a interface do PuppyGraph abre em `http://127.0.0.1:8081`, só nesta máquina. Entre com o usuário `puppygraph` e a senha `PUPPYGRAPH_PASSWORD` do `.env`. Em produção ela fica fechada e com a IA desligada.
 
 - **Query**: consultas em openCypher.
-- **Chat**: o chat do próprio PuppyGraph, com o mesmo servidor de IA do `.env` (`docker compose up -d --wait puppygraph` e a carga do schema, depois de mudar). Use o modo **Query**, que não altera o grafo.
+- **Chat**: o chat do próprio PuppyGraph, com o mesmo servidor de IA do `.env` ou, com as variáveis `PUPPYGRAPH_AI_*`, com outro (exemplos em `.env.example`). Com um provedor externo, perguntas e amostras dos dados vão para ele. Depois de mudar, rode `docker compose up -d --wait puppygraph` e a carga do schema. Use o modo **Query**, que não altera o grafo.
 
 O chat do PuppyGraph não conhece as regras do projeto: danos materiais e prejuízos não podem ser somados, falta de registro não é zero e proximidade não é causa. A tela Perguntar recebe essas regras e confere as consultas.
 

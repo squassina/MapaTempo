@@ -8,7 +8,7 @@ const query = {
   type: "query", cypher: "MATCH (d:Disaster) RETURN d.disaster_id AS disaster_id LIMIT 5", columns: ["municipio", "n", "disaster_id", "mortes"],
   rows: [["Valinhos", 1700, ID, null]], truncated: false, error: null, sources: [{ source_id: "atlas", evidence_class: "declared", coverage: ATLAS }],
 };
-const answer = { type: "answer", text: "Valinhos, com <b>1.700</b>.", consulted: true };
+const answer = { type: "answer", text: "Valinhos, com <b>1.700</b>.", consulted: true, model: "qwen-2" };
 
 function server(events: object[], status = { enabled: true, reachable: true, model: "qwen" }) {
   const bodies: any[] = [];
@@ -37,6 +37,7 @@ it("mostra consulta, dados, fonte e resposta marcada como não verificada", asyn
   await askFor("Quais?");
   const response = await screen.findByRole("region", { name: "Resposta" });
   expect(response).toHaveTextContent("Não verificado");
+  expect(response).toHaveTextContent("gerada por IA (qwen-2)");
   expect(response).toHaveTextContent("Valinhos, com <b>1.700</b>."); // Texto puro, sem HTML.
   const row = screen.getByRole("cell", { name: "Valinhos" }).closest("tr")!;
   expect(row).toHaveTextContent("1.700");

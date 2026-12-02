@@ -12,7 +12,7 @@
 
 ### Session 2026-12-02
 
-- Q: Qual serviço de IA? → A: Um servidor llama.cpp do próprio responsável, em outra máquina. Sem custo por pergunta e sem provedor externo.
+- Q: Qual serviço de IA? → A: O operador escolhe: um servidor próprio, como o llama.cpp, ou Claude, OpenAI ou Gemini, para quem não tem IA local. Com um provedor externo, perguntas e dados consultados são enviados a ele.
 - Q: Usar o chat do PuppyGraph? → A: Não. O chat é da aplicação, e o PuppyGraph executa as consultas.
 - Q: O que uma resposta precisa acertar para contar como correta no SC-003? → A: Os nomes e números do texto coincidem com o resultado conhecido, e o texto não viola nenhuma regra do FR-005.
 - Q: Se o modelo acertar menos de 8 das 10 perguntas, a tela continua disponível aos analistas? → A: Não. O recurso fica desligado em produção até que um modelo alcance 8 de 10.
@@ -51,6 +51,8 @@ O analista vê qual modelo está em uso e se o servidor responde.
 - O modelo escreve uma consulta inválida, com nome inexistente ou que altera dados: ela é recusada, e o modelo recebe o motivo para corrigir.
 - A consulta volta vazia: a resposta não pode afirmar que o evento não ocorreu.
 - O resultado é grande: é cortado, e a tela informa o corte.
+- O serviço de IA está sobrecarregado: o sistema espera e tenta de novo, dentro do tempo da pergunta.
+- O limite de uso de um modelo acaba: o próximo modelo configurado continua a pergunta. Sem outro modelo, o analista vê o que pode fazer.
 - O modelo não chega a uma resposta: há um limite de consultas e de tempo.
 - Outra pergunta está em andamento: o sistema avisa que está ocupado.
 
@@ -66,7 +68,8 @@ O analista vê qual modelo está em uso e se o servidor responde.
 - **FR-006**: Dados e perguntas MUST ser enviados apenas ao servidor configurado pelo operador. O usuário MUST NOT poder alterá-lo.
 - **FR-007**: Perguntas, consultas e respostas MUST ser registradas com o usuário e a data, com a mesma retenção do registro de acesso.
 - **FR-008**: A falta ou a falha da IA MUST NOT afetar as demais telas.
-- **FR-009**: O recurso MUST ficar desligado em produção até que o modelo configurado atinja o SC-003.
+- **FR-009**: O recurso MUST ficar desligado em produção até que o modelo configurado atinja o SC-003. Se houver vários modelos, a regra vale para cada um.
+- **FR-010**: Cada resposta MUST informar o modelo que a escreveu.
 
 ## Success Criteria *(mandatory)*
 
@@ -77,6 +80,6 @@ O analista vê qual modelo está em uso e se o servidor responde.
 ## Assumptions
 
 - O servidor de IA aceita a interface de chat da OpenAI com chamada de ferramentas, como o llama.cpp.
-- O servidor fica em rede de confiança do responsável.
+- Um servidor próprio fica em rede de confiança do responsável. Um provedor externo é acessado por HTTPS.
 - Uma pergunta é processada por vez, o que basta para uso interno.
 - **Fora do escopo**: trocar o modelo pela tela, guardar conversas entre sessões e deixar a IA alterar o grafo.

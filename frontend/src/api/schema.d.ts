@@ -1059,6 +1059,8 @@ export interface components {
             text: string;
             /** @description Se alguma consulta funcionou antes da resposta */
             consulted: boolean;
+            /** @description Modelo que escreveu a resposta */
+            model: string;
         } | {
             /** @constant */
             type: "error";

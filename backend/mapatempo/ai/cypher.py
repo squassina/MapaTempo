@@ -20,7 +20,9 @@ FORBIDDEN = re.compile(
 QUOTED = re.compile(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`[^`]*`", re.DOTALL)
 NODE = re.compile(r"\(\s*\w*\s*:\s*(\w+(?:\s*[|:]\s*\w+)*)")
 RELATION = re.compile(r"\[\s*\w*\s*:\s*(\w+(?:\s*[|:]+\s*\w+)*)")
-PROPERTY = re.compile(r"\b[A-Za-z_]\w*\.([A-Za-z_]\w*)\b(?!\s*\()")
+PROPERTY = re.compile(r"\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\b(?!\s*\()")
+# Nó ou relação: variável, labels e o filtro entre chaves, como em (t:Territory {name: 'X'}).
+PATTERN = re.compile(r"[(\[]\s*(\w*)\s*:\s*(\w+(?:\s*[|:]+\s*\w+)*)[^(){}\[\]]*(?:\{([^{}]*)\})?")
 VARIABLE_LENGTH = re.compile(r"\[[^\]]*\*\s*(\d*)\s*(\.\.)?\s*(\d*)[^\]]*\]")
 DECLARED = re.compile(r"\(\s*(\w+)\s*:\s*(\w+)")
 # Um passo do caminho: nó, relação com seta e o começo do nó seguinte, que também inicia o próximo passo.
@@ -76,6 +78,30 @@ def _check_directions(bare: str) -> None:
             )
 
 
+def _check_owners(bare: str, used: set[str]) -> None:
+    """Uma propriedade no lugar errado, como year no nó e não na relação, também devolve vazio no PuppyGraph."""
+    known = schema()["node"] | schema()["edge"]
+    owners: dict[str, set[str]] = {}
+    uses = []
+    for variable, names, inline in PATTERN.findall(bare):
+        labels = set(re.findall(r"\w+", names))
+        if variable:
+            owners.setdefault(variable, set()).update(labels)
+        uses += [(labels, name) for name in re.findall(r"(\w+)\s*:", inline)]
+    uses += [(owners[variable], name) for variable, name in PROPERTY.findall(bare) if variable in owners]
+    for labels, name in uses:
+        if any(name in known[label] for label in labels):
+            continue
+        message = f"{name} não é propriedade de {' nem de '.join(sorted(labels))}."
+        if places := sorted(label for label in used if name in known[label]):
+            message += f" Está em {', '.join(places)}."
+            if relation := next((label for label in places if label in schema()["edge"]), None):
+                message += f" Dê um nome à relação, como em -[r:{relation}]-, e use r.{name}."
+        else:
+            message += f" Válidas: {', '.join(sorted({p for label in labels for p in known[label]})) or 'nenhuma'}."
+        raise InvalidQuery(message)
+
+
 def validate(query: str) -> str:
     """Devolve a consulta pronta para executar, com no máximo MAX_ROWS linhas."""
     query = query.strip().removesuffix(";").strip()
@@ -100,9 +126,10 @@ def validate(query: str) -> str:
     # Um nó sem label, como em (d)-[:HAS_DAMAGE]->(x), tem as propriedades das pontas da relação.
     used = _names(NODE, bare) | relations | {end for relation in relations for end in edge_ends()[relation]}
     available = {p for kind in known.values() for label in kind.keys() & used for p in kind[label]}
-    if available and (unknown := sorted(set(PROPERTY.findall(bare)) - available)):
+    if available and (unknown := sorted({name for _, name in PROPERTY.findall(bare)} - available)):
         valid = ", ".join(sorted(available))
         raise InvalidQuery(f"Propriedade inexistente: {', '.join(unknown)}. Válidas aqui: {valid}.")
+    _check_owners(bare, used)
     _check_directions(bare)
     for lower, dots, upper in VARIABLE_LENGTH.findall(bare):
         longest = upper if dots else lower

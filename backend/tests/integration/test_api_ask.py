@@ -71,7 +71,7 @@ def test_answer_comes_with_query_data_sources_and_is_logged(client, loaded, serv
     assert (query["columns"], query["rows"], query["error"]) == (["municipio", "n"], [["Valinhos", 17]], None)
     assert query["sources"][0]["source_id"] == "atlas"
     assert query["sources"][0]["coverage"]["to"] == "2025-12-31"
-    assert events[-1] == {"type": "answer", "text": "Valinhos, com 17.", "consulted": True}
+    assert events[-1] == {"type": "answer", "text": "Valinhos, com 17.", "consulted": True, "model": "modelo-teste"}
     first = sent(requests, 0)
     assert (first["model"], requests[0].headers["authorization"]) == ("modelo-teste", "Bearer chave-secreta")
     system = first["messages"][0]["content"]
@@ -138,6 +138,93 @@ def test_server_failures_are_clear_hide_the_address_and_release_the_lock(client,
         assert last["type"] == "error"
         assert message in last["message"] and "10.0.0.5" not in last["message"]
     assert loaded.execute("SELECT count(error) AS n FROM app.ask_log").fetchone()["n"] == 2
+
+
+@pytest.fixture
+def waits(monkeypatch):
+    waited = []
+
+    async def sleep(seconds):
+        waited.append(seconds)
+
+    monkeypatch.setattr(chat.asyncio, "sleep", sleep)
+    return waited
+
+
+def test_busy_server_is_retried(client, loaded, server, waits):
+    queue, requests = server
+    queue += [httpx.Response(503), httpx.Response(529, headers={"retry-after": "20"}), {"content": "Sim."}]
+    assert stream(client)[-1]["text"] == "Sim."
+    assert waits == [2, 20]
+    assert len(requests) == 3
+
+
+@pytest.mark.parametrize(
+    "reply,expected",
+    [
+        (httpx.Response(503), list(chat.RETRY_WAITS)),
+        (httpx.Response(503, headers={"retry-after": "3600"}), []),
+        (httpx.Response(401), []),
+    ],
+)
+def test_retries_end(client, loaded, server, waits, reply, expected):
+    server[0].append(reply)
+    assert f"HTTP {reply.status_code}" in stream(client)[-1]["message"]
+    assert waits == expected
+
+
+def test_without_quota_the_next_model_takes_over(client, loaded, server, waits, monkeypatch):
+    queue, requests = server
+    monkeypatch.setenv("AI_MODEL", "primeiro, segundo")
+    assert client.get("/api/v1/ask/status").json()["model"] == "primeiro"
+    requests.clear()
+    queue += [call(QUERY), httpx.Response(429), call(QUERY), {"content": "Valinhos."}]
+    assert stream(client)[-1]["model"] == "segundo"
+    # O modelo esgotado não é tentado de novo na mesma pergunta.
+    assert [sent(requests, i)["model"] for i in range(4)] == ["primeiro", "primeiro", "segundo", "segundo"]
+    assert waits == []
+    assert loaded.execute("SELECT model FROM app.ask_log").fetchone()["model"] == "segundo"
+
+
+def test_without_quota_in_any_model_the_user_is_told_what_to_do(client, loaded, server, waits, monkeypatch):
+    queue, requests = server
+    monkeypatch.setenv("AI_MODEL", "primeiro,segundo")
+    queue.append(httpx.Response(429))
+    assert stream(client)[-1] == {"type": "error", "message": chat.NO_QUOTA}
+    assert len(requests) == 2
+    assert waits == []
+
+
+def test_no_retry_past_the_deadline(client, loaded, server, waits, monkeypatch):
+    monkeypatch.setattr(chat, "TOTAL_SECONDS", 1)
+    server[0].append(httpx.Response(503))
+    assert "HTTP 503" in stream(client)[-1]["message"]
+    assert waits == []
+
+
+@pytest.mark.parametrize(
+    "url,hosted",
+    [
+        ("https://api.anthropic.com/v1/", True),
+        ("https://api.openai.com/v1", True),
+        ("https://generativelanguage.googleapis.com/v1beta/openai/", False),
+        ("http://llama:8080/v1", False),
+    ],
+)
+def test_request_fits_each_provider(client, loaded, server, monkeypatch, url, hosted):
+    queue, requests = server
+    monkeypatch.setenv("AI_BASE_URL", url)
+    queue.append({"content": "Sim."})
+    stream(client)
+    assert str(requests[0].url) == url.rstrip("/") + "/chat/completions"
+    body = sent(requests)
+    assert ("max_completion_tokens" in body, "temperature" in body, "max_tokens" in body) == (
+        hosted,
+        not hosted,
+        not hosted,
+    )
+    assert body.get("reasoning_effort") == ("none" if "openai.com" in url else None)
+    assert ("anthropic-version" in requests[0].headers) == ("anthropic" in url)
 
 
 def test_graph_failure_and_concurrent_question(client, loaded, server, monkeypatch):

@@ -599,11 +599,12 @@ components:
                   evidence_class: {$ref: '#/components/schemas/EvidenceClass'}
                   coverage: {$ref: '#/components/schemas/Coverage'}
         - type: object
-          required: [type, text, consulted]
+          required: [type, text, consulted, model]
           properties:
             type: {type: string, const: answer}
             text: {type: string}
             consulted: {type: boolean, description: Se alguma consulta funcionou antes da resposta}
+            model: {type: string, description: Modelo que escreveu a resposta}
         - type: object
           required: [type, message]
           properties:
