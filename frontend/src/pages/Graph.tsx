@@ -61,10 +61,55 @@ function merge<T>(current: T[], added: T[], key: (item: T) => string): T[] {
   return [...new Map([...current, ...added].map((item) => [key(item), item])).values()];
 }
 
+const clamp = (text: string, max: number) => Math.min(max, Math.max(0, Number(text)));
+
+/** Municípios da onda por distância, com os desastres de cada um. Equivale ao desenho e funciona pelo teclado. */
+function WaveList({ nodes, edges }: { nodes: Node[]; edges: Edge[] }) {
+  const rows = nodes
+    .filter((n) => n.label === "Territory" && n.properties.hops != null)
+    .map((place) => ({
+      id: place.id,
+      name: nodeName(place),
+      hops: Number(place.properties.hops),
+      events: nodes.filter((n) => n.label === "Disaster" && edges.some((e) => e.type === "OCCURRED_IN" && e.from === n.id && e.to === place.id)),
+    }))
+    .sort((a, b) => a.hops - b.hops || a.name.localeCompare(b.name));
+  return (
+    <section className="card">
+      <h2>{rows.length} {rows.length === 1 ? "município" : "municípios"} na onda</h2>
+      <div className="scroll">
+        <table>
+          <thead><tr><th>Município</th><th>Distância da origem</th><th>Desastres registrados</th></tr></thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <th scope="row">{row.name}</th>
+                <td>{row.hops === 0 ? "origem" : row.hops === 1 ? "1 divisa" : `${row.hops} divisas`}</td>
+                <td>{row.events.map((e) => <div key={e.id}><a href={`/eventos/${keyOf(e.id)}`}>{nodeName(e)}</a></div>)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <small>Divisas calculadas na malha simplificada do IBGE. Municípios sem divisa por terra, como Ilhabela, não entram na onda, e a onda não atravessa um município sem registro.</small>
+    </section>
+  );
+}
+
 export function GraphPage({ disasterId }: { disasterId: string }) {
+  const [wave, setWave] = useState(() => new URLSearchParams(window.location.search).get("ver") === "onda");
   const [before, setBefore] = useState(3);
   const [after, setAfter] = useState(7);
-  const result = useApi("/graph/evidence-chain/{disaster_id}", { disaster_id: disasterId, days_before: before, days_after: after });
+  const [days, setDays] = useState(2);
+  const [anyTypology, setAnyTypology] = useState(false);
+  const chain = useApi("/graph/evidence-chain/{disaster_id}", wave ? null : { disaster_id: disasterId, days_before: before, days_after: after });
+  const spread = useApi("/graph/wave/{disaster_id}", wave ? { disaster_id: disasterId, days, any_typology: String(anyTypology) } : null);
+  const result = wave ? spread : chain;
+  const show = (next: boolean) => {
+    setWave(next);
+    setSelected(`Disaster:${disasterId}`);
+    window.history.replaceState(null, "", next ? "?ver=onda" : window.location.pathname);
+  };
   const [extra, setExtra] = useState<{ nodes: Node[]; edges: Edge[]; truncated: boolean }>({ nodes: [], edges: [], truncated: false });
   const [hidden, setHidden] = useState<string[]>(["WeatherObservation"]);
   const [selected, setSelected] = useState(`Disaster:${disasterId}`);
@@ -73,10 +118,23 @@ export function GraphPage({ disasterId }: { disasterId: string }) {
 
   return (
     <main>
-      <h1>Cadeia de evidências</h1>
+      <h1>{wave ? "Onda de desastres" : "Cadeia de evidências"}</h1>
+      <p className="tabs">
+        <button type="button" aria-pressed={!wave} onClick={() => show(false)}>Cadeia de evidências</button>{" "}
+        <button type="button" aria-pressed={wave} onClick={() => show(true)}>Onda de desastres</button>
+      </p>
       <form className="filters" onSubmit={(e) => e.preventDefault()}>
-        <label>Dias antes do início<input type="number" min={0} max={30} value={before} onChange={(e) => setBefore(Math.min(30, Math.max(0, Number(e.target.value))))} /></label>
-        <label>Dias depois do início<input type="number" min={0} max={30} value={after} onChange={(e) => setAfter(Math.min(30, Math.max(0, Number(e.target.value))))} /></label>
+        {wave ? (
+          <>
+            <label>Dias antes e depois<input type="number" min={0} max={15} value={days} onChange={(e) => setDays(clamp(e.target.value, 15))} /></label>
+            <label className="check"><input type="checkbox" checked={anyTypology} onChange={(e) => setAnyTypology(e.target.checked)} /> Incluir outros fenômenos</label>
+          </>
+        ) : (
+          <>
+            <label>Dias antes do início<input type="number" min={0} max={30} value={before} onChange={(e) => setBefore(clamp(e.target.value, 30))} /></label>
+            <label>Dias depois do início<input type="number" min={0} max={30} value={after} onChange={(e) => setAfter(clamp(e.target.value, 30))} /></label>
+          </>
+        )}
       </form>
       <AsyncState result={result}>
         {(data) => {
@@ -99,11 +157,13 @@ export function GraphPage({ disasterId }: { disasterId: string }) {
           return (
             <>
               <p className="notice">
-                <strong>Possível associação.</strong> Os registros compartilham o município e a janela de {formatDate(data.window.from)} a{" "}
-                {formatDate(data.window.to)}. Isso não demonstra relação de causa.
+                <strong>Possível associação.</strong>{" "}
+                {wave ? "Os registros estão em municípios ligados por divisas e na janela de " : "Os registros compartilham o município e a janela de "}
+                {formatDate(data.window.from)} a {formatDate(data.window.to)}. Isso não demonstra relação de causa.
               </p>
               {(data.truncated || extra.truncated) && <p className="notice">⚠ O resultado foi limitado: há mais registros do que os mostrados.</p>}
               {error && <p className="state-error" role="alert">{error}</p>}
+              {wave && <WaveList nodes={data.nodes} edges={data.edges} />}
               <fieldset className="legend">
                 <legend>Mostrar</legend>
                 {types.map((label) => (

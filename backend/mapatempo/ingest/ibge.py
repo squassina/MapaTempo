@@ -86,4 +86,5 @@ def ingest(run: Run, http: Fetcher, **_: Any) -> None:
             run.counts["rows_upserted"] += 1
             if not row["was_valid"]:
                 run.issue("geometry_repaired", f"Geometria inválida corrigida: {code}", raw_id=raw_id, locator=locator)
+        run.conn.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY app.territory_border")
         run.resolve_unseen_issues()

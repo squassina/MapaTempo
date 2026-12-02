@@ -46,3 +46,24 @@ it("ajusta a janela e mostra a indisponibilidade", async () => {
   await userEvent.clear(screen.getByLabelText("Dias depois do início"));
   await waitFor(() => expect(calls.at(-1)).toContain("days_after=0"));
 });
+
+it("mostra a onda por distância da origem e o limite das ilhas", async () => {
+  const place = (code: string, name: string, hops: number) => ({ id: `Territory:${code}`, label: "Territory", properties: { name, hops } });
+  const calls = mockApi({
+    "/graph/evidence-chain": chain,
+    "/graph/wave": {
+      ...chain,
+      nodes: [chain.nodes[0], place("2", "Guarujá", 2), place("3550704", "São Sebastião", 0), place("1", "Bertioga", 1)],
+      edges: [chain.edges[0]],
+    },
+  });
+  render(<App />);
+  await userEvent.click(screen.getByRole("button", { name: "Onda de desastres" }));
+  expect(await screen.findByRole("heading", { name: "3 municípios na onda" })).toBeVisible();
+  const rows = screen.getAllByRole("row").slice(1).map((r) => r.textContent);
+  expect(rows).toEqual(["São SebastiãoorigemChuvas Intensas, 18/02/2023", "Bertioga1 divisa", "Guarujá2 divisas"]);
+  expect(screen.getByText(/Ilhabela/)).toBeVisible();
+  await userEvent.click(screen.getByLabelText("Incluir outros fenômenos"));
+  await waitFor(() => expect(calls.at(-1)).toContain("any_typology=true"));
+  expect(window.location.search).toBe("?ver=onda");
+});

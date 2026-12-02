@@ -56,6 +56,9 @@ Uma linha por resposta ou arquivo. Payloads idênticos compartilham o arquivo em
 - Geometria válida (`ST_IsValid`). Correções com `ST_MakeValid` geram `warning`.
 - Índice GiST em `geom`.
 
+### territory_border
+View materializada com os municípios que fazem divisa: `id`, `from_code`, `to_code`, `shared_km`. Cada par aparece nos dois sentidos. Derivada das malhas e atualizada na carga do IBGE. Encostar em um ponto não conta. Ilhabela não tem divisa.
+
 ## Meteorologia e alertas
 
 ### raw.open_meteo_daily
@@ -200,6 +203,9 @@ As três seguintes são **views materializadas** derivadas do SIDRA. As duas (P)
 
 ### access_log
 `id`, `at`, `user_email`, `method`, `path`, `query`, `status`, `duration_ms`. Retenção de 180 dias.
+
+### ask_log
+`id`, `at`, `user_email`, `model`, `question`, `queries` (jsonb), `answer`, `error`, `duration_ms`. Retenção de 180 dias.
 
 ## Relacionamentos
 

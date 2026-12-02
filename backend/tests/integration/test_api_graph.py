@@ -71,3 +71,41 @@ def test_errors(client, answers, monkeypatch):
     monkeypatch.setattr(graph, "run", down)
     body = assert_matches(client.get(url), "/graph/evidence-chain/{disaster_id}", 503)
     assert "host" not in body["detail"]
+
+
+def place(code):
+    return {"ibge_code": code, "name": code}
+
+
+def event(key):
+    return {"disaster_id": key, "started_on": "2023-02-18", "typology": "Chuvas Intensas"}
+
+
+def test_wave_follows_borders_only_through_places_with_records(client, answers):
+    """A-B-C são vizinhos em linha; D tem registro, mas não há caminho até ele."""
+    sent, replies = answers
+    replies.clear()
+    origin = event(DISASTER)
+    replies["MATCH (n:Disaster) WHERE"] = [{"node": origin}]
+    replies["d.disaster_id = $key"] = [{"place": place("A")}]
+    replies["d.started_on >= date($start_day)"] = [
+        {"disaster": event("b"), "place": place("B")},
+        {"disaster": origin, "place": place("A")},
+        {"disaster": event("c"), "place": place("C")},
+        {"disaster": event("d"), "place": place("D")},
+    ]
+    pairs = ["AB", "BA", "BC", "CB"]
+    replies["-[r:BORDERS]->"] = [{"a": a, "b": b, "edge": {"shared_km": 3.5}} for a, b in pairs]
+    body = assert_matches(client.get(f"/api/v1/graph/wave/{DISASTER}"), "/graph/wave/{disaster_id}")
+    hops = {n["id"]: n["properties"]["hops"] for n in body["nodes"] if n["label"] == "Territory"}
+    assert hops == {"Territory:A": 0, "Territory:B": 1, "Territory:C": 2}
+    assert "Disaster:d" not in {n["id"] for n in body["nodes"]}
+    borders = [(e["from"], e["to"]) for e in body["edges"] if e["type"] == "BORDERS"]
+    assert borders == [("Territory:A", "Territory:B"), ("Territory:B", "Territory:C")]
+    assert body["window"] == {"from": "2023-02-16", "to": "2023-02-20"}
+    assert any(p.get("typology") == "Chuvas Intensas" for _, p in sent)
+
+    sent.clear()
+    client.get(f"/api/v1/graph/wave/{DISASTER}?any_typology=true")
+    assert not any("typology" in p for _, p in sent)
+    assert client.get(f"/api/v1/graph/wave/{DISASTER}?days=16").status_code == 422

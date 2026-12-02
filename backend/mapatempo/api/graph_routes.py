@@ -56,6 +56,16 @@ def evidence_chain(
     return _body(graph.evidence_chain(disaster, _window(start, end, started.year)), start, end)
 
 
+@router.get("/graph/wave/{disaster_id}")
+def wave(disaster_id: UUID, days: Annotated[int, Query(ge=0, le=15)] = 2, any_typology: bool = False) -> dict[str, Any]:
+    disaster = graph.find("Disaster", str(disaster_id))
+    if not disaster:
+        raise HTTPException(404, "Desastre não encontrado no grafo")
+    started = date.fromisoformat(str(disaster["started_on"]))
+    start, end = started - timedelta(days), started + timedelta(days)
+    return _body(graph.wave(disaster, _window(start, end), any_typology), start, end)
+
+
 @router.get("/graph/neighborhood")
 def neighborhood(
     label: Label,

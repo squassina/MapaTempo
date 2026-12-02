@@ -18,5 +18,6 @@ $compose exec -T api tar -C /data/raw -cf - . | tar -C "$dest/raw" --skip-old-fi
 
 find "$dest" -maxdepth 1 -name 'mapatempo-*.dump' -mtime +$keep_days -delete
 $compose exec -T db psql -v ON_ERROR_STOP=1 -U mapatempo_owner -d mapatempo -qc \
-    "DELETE FROM app.access_log WHERE at < now() - interval '180 days'"
+    "DELETE FROM app.access_log WHERE at < now() - interval '180 days'; \
+     DELETE FROM app.ask_log WHERE at < now() - interval '180 days'"
 echo "Backup gravado em $file"

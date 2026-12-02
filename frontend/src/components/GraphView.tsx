@@ -26,6 +26,7 @@ export const RELATIONS: Record<string, string> = {
   EXPOSED_TO: "atividade presente em",
   PRODUCES: "produz",
   CONTAINS: "contém",
+  BORDERS: "faz divisa com",
   SUPPORTED_BY: "informado por",
   OBSERVED_IN: "estimado para",
 };

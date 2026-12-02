@@ -6,6 +6,7 @@ from typing import Any
 
 from neo4j import Driver, GraphDatabase, Query
 from neo4j.exceptions import DriverError, Neo4jError
+from neo4j.graph import Entity, Path
 from neo4j.time import Date, DateTime
 
 from mapatempo.config import settings
@@ -15,6 +16,10 @@ TIMEOUT_SECONDS = 10
 
 class GraphUnavailable(Exception):
     pass
+
+
+class QueryFailed(Exception):
+    """O PuppyGraph recusou a consulta."""
 
 
 @cache
@@ -35,6 +40,21 @@ def run(text: str, **parameters: Any) -> list[dict[str, Any]]:
             return [record.data() for record in session.run(Query(text, timeout=TIMEOUT_SECONDS), parameters)]
     except (DriverError, Neo4jError, OSError) as error:
         raise GraphUnavailable(str(error)) from error
+
+
+def explore(text: str) -> tuple[list[str], list[list[Any]]]:
+    """Consulta já validada, escrita pelo modelo de IA: colunas e linhas, com os erros da consulta separados."""
+    try:
+        with driver().session() as session:
+            result = session.run(Query(text, timeout=TIMEOUT_SECONDS))
+            columns, rows = list(result.keys()), [list(record.values()) for record in result]
+    except Neo4jError as error:
+        raise QueryFailed(f"O grafo recusou a consulta: {(error.message or '')[:500]}") from error
+    except (DriverError, OSError) as error:
+        raise GraphUnavailable(str(error)) from error
+    if any(isinstance(value, Entity | Path) for row in rows for value in row):
+        raise QueryFailed("Retorne propriedades, como d.typology, e não o nó, a relação ou o caminho inteiro.")
+    return columns, [[_plain(value) for value in row] for row in rows]
 
 
 def is_up() -> bool:
@@ -66,6 +86,7 @@ EDGES = {
     "ALERTS_FOR": ("WeatherAlert", "Territory", "ALERTS_FOR"),
     "EXPOSED_TO": ("EconomicActivity", "Territory", "EXPOSED_TO"),
     "PRODUCES": ("Territory", "Crop", "PRODUCES"),
+    "BORDERS": ("Territory", "Territory", "BORDERS"),
     "CONTAINS": ("Territory", "Territory", "CONTAINS"),
     "DISASTER_SUPPORTED_BY": ("Disaster", "DataSource", "SUPPORTED_BY"),
     "DAMAGE_SUPPORTED_BY": ("Damage", "DataSource", "SUPPORTED_BY"),
@@ -82,7 +103,10 @@ PERIOD = {
 }
 ORDER = {"Disaster": "x.started_on DESC", "WeatherObservation": "x.local_date", "WeatherAlert": "x.valid_from"}
 YEARLY = ("EXPOSED_TO", "PRODUCES")
+# O grafo guarda cada divisa nos dois sentidos, e um deles basta para achar os vizinhos.
+SYMMETRIC = ("BORDERS",)
 MAX_NODES = 200
+MAX_CANDIDATES = 1000
 
 
 def _plain(value: Any) -> Any:
@@ -167,7 +191,7 @@ def neighborhood(label: str, key: str, window: dict[str, Any], limit: int) -> Su
     graph.add_node(label, node)
     for relation, (source, target, _) in EDGES.items():
         for outgoing, end in ((True, source), (False, target)):
-            if end == label:
+            if end == label and (outgoing or relation not in SYMMETRIC):
                 graph.expand(label, key, relation, outgoing, window)
     return graph
 
@@ -200,4 +224,59 @@ def evidence_chain(disaster: dict[str, Any], window: dict[str, Any]) -> Subgraph
         for row in rows:
             if source := graph.add_node("DataSource", row["node"]):
                 graph.add_edge(f"{label}:{row['key']}", source, "SUPPORTED_BY", row["edge"])
+    return graph
+
+
+def wave(disaster: dict[str, Any], window: dict[str, Any], any_typology: bool) -> Subgraph:
+    """Desastres próximos no tempo em municípios ligados, por divisas, ao do desastre de origem.
+
+    Cada município do caminho também precisa ter um registro na janela: a onda não atravessa um município sem registro.
+    """
+    origin = disaster["disaster_id"]
+    [home] = run(
+        "MATCH (d:Disaster)-[:OCCURRED_IN]->(t:Territory) WHERE d.disaster_id = $key "
+        "RETURN properties(t) AS place LIMIT 1",
+        key=origin,
+    )
+    start = home["place"]["ibge_code"]
+    condition = "" if any_typology else "AND d.typology = $typology"
+    rows = run(
+        f"""MATCH (d:Disaster)-[:OCCURRED_IN]->(t:Territory)
+            WHERE d.started_on >= date($start_day) AND d.started_on <= date($end_day) {condition}
+            RETURN properties(d) AS disaster, properties(t) AS place ORDER BY d.started_on, d.disaster_id
+            LIMIT {MAX_CANDIDATES + 1}""",
+        start_day=window["start_day"],
+        end_day=window["end_day"],
+        **({} if any_typology else {"typology": disaster["typology"]}),
+    )
+    graph = Subgraph(MAX_NODES)
+    graph.truncated = len(rows) > MAX_CANDIDATES
+    # A origem vem primeiro e nunca é cortada pelos limites.
+    others = [r for r in rows if r["disaster"]["disaster_id"] != origin]
+    events = [{"disaster": disaster, "place": home["place"]}, *others]
+    codes = sorted({e["place"]["ibge_code"] for e in events})
+    borders: dict[str, dict[str, dict[str, Any]]] = {}
+    for row in run(
+        """MATCH (a:Territory)-[r:BORDERS]->(b:Territory) WHERE a.ibge_code IN $codes AND b.ibge_code IN $codes
+           RETURN a.ibge_code AS a, b.ibge_code AS b, properties(r) AS edge""",
+        codes=codes,
+    ):
+        borders.setdefault(row["a"], {})[row["b"]] = row["edge"]
+    hops, frontier = {start: 0}, [start]
+    while frontier:
+        reached = sorted({b for a in frontier for b in borders.get(a, {})} - hops.keys())
+        hops |= dict.fromkeys(reached, hops[frontier[0]] + 1)
+        frontier = reached
+
+    connected = [e for e in events if e["place"]["ibge_code"] in hops]
+    for event in sorted(connected, key=lambda e: hops[e["place"]["ibge_code"]]):
+        code = event["place"]["ibge_code"]
+        place = graph.add_node("Territory", event["place"] | {"hops": hops[code]})
+        node = graph.add_node("Disaster", event["disaster"])
+        if place and node:
+            graph.add_edge(node, place, "OCCURRED_IN", {})
+    for a, neighbours in borders.items():
+        for b, edge in neighbours.items():
+            if a < b and f"Territory:{a}" in graph.nodes and f"Territory:{b}" in graph.nodes:
+                graph.add_edge(f"Territory:{a}", f"Territory:{b}", "BORDERS", edge)
     return graph

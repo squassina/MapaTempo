@@ -13,6 +13,7 @@ export type Loss = Schemas["Loss"];
 export type Provenance = Schemas["Provenance"];
 export type Graph = Schemas["Graph"];
 export type SourceStatus = Schemas["SourceStatus"];
+export type AskEvent = Schemas["AskEvent"];
 export type EvidenceClass = Schemas["EvidenceClass"];
 
 type Body<P extends keyof paths> = paths[P]["get"] extends { responses: { 200: { content: infer C } } }
@@ -40,6 +41,34 @@ export async function get<P extends keyof paths>(path: P, params?: Params, signa
     throw new Error(typeof body?.detail === "string" ? body.detail : `Erro ${response.status} ao consultar os dados`);
   }
   return response.json();
+}
+
+/** Envia a pergunta e chama `onEvent` a cada evento do servidor, até a resposta ou o erro. */
+export async function ask(
+  body: { question: string; history: { question: string; answer: string }[] },
+  onEvent: (event: AskEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const response = await fetch(buildUrl("/ask"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!response.ok || !response.body) {
+    const failure = await response.json().catch(() => null);
+    throw new Error(typeof failure?.detail === "string" ? failure.detail : `Erro ${response.status} ao enviar a pergunta`);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const blocks = (buffer + decoder.decode(value, { stream: true })).split("\n\n");
+    buffer = blocks.pop()!;
+    for (const block of blocks) if (block.startsWith("data: ")) onEvent(JSON.parse(block.slice(6)));
+  }
 }
 
 export interface Result<T> {

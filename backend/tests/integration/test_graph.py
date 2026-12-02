@@ -105,3 +105,13 @@ def test_graph_role_reads_only_the_views(owner_url):
         ):
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 conn.execute(statement)
+
+
+def test_borders_and_wave(full, client):
+    expected = full.execute("SELECT count(*) AS n FROM app.territory_border").fetchone()["n"]
+    assert graph.run("MATCH (:Territory)-[r:BORDERS]->(:Territory) RETURN count(r) AS n") == [{"n": expected}]
+    event = full.execute("SELECT id FROM app.disaster_record WHERE external_id = %s", [EVENT]).fetchone()["id"]
+    url = f"/api/v1/graph/wave/{event}?days=5&any_typology=true"
+    body = assert_matches(client.get(url), "/graph/wave/{disaster_id}")
+    hops = {n["properties"]["ibge_code"]: n["properties"]["hops"] for n in body["nodes"] if n["label"] == "Territory"}
+    assert hops["3550704"] == 0

@@ -1,0 +1,79 @@
+# Feature Specification: Perguntar ao grafo
+
+**Feature Branch**: `001-inteligencia-climatica-sp` (continua na mesma branch)
+
+**Created**: 2026-12-02
+
+**Status**: Draft
+
+**Input**: "expor o chat na aplicação e usar o PuppyGraph por trás, fazendo as consultas", com um modelo próprio em llama.cpp
+
+## Clarifications
+
+### Session 2026-12-02
+
+- Q: Qual serviço de IA? → A: Um servidor llama.cpp do próprio responsável, em outra máquina. Sem custo por pergunta e sem provedor externo.
+- Q: Usar o chat do PuppyGraph? → A: Não. O chat é da aplicação, e o PuppyGraph executa as consultas.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Perguntar em português (Priority: P1)
+
+O analista escreve uma pergunta, como "quais municípios tiveram mais desastres em 2023?". O sistema consulta o grafo e responde, mostrando cada consulta e os dados usados.
+
+**Why this priority**: permite explorar relações que as telas prontas não cobrem.
+
+**Independent Test**: fazer uma pergunta com resposta conhecida e comparar a resposta com a tabela de dados exibida.
+
+**Acceptance Scenarios**:
+
+1. **Given** a IA configurada, **When** o analista pergunta, **Then** vê o andamento, cada consulta com seu resultado e, no fim, a resposta.
+2. **Given** uma resposta, **When** o analista a lê, **Then** ela está marcada como gerada por IA e não verificada, e os dados consultados aparecem em tabela, com fonte, classe de evidência e cobertura.
+3. **Given** uma resposta sem nenhuma consulta bem-sucedida, **When** ela é exibida, **Then** a tela avisa que ela não se baseia nos dados.
+4. **Given** uma linha que traz o identificador de um registro, **When** o analista clica nele, **Then** vê a origem do registro.
+5. **Given** uma pergunta de acompanhamento, **When** ela é enviada, **Then** as perguntas anteriores da conversa são consideradas.
+
+### User Story 2 - Saber se a IA está disponível (Priority: P2)
+
+O analista vê qual modelo está em uso e se o servidor responde.
+
+**Independent Test**: desligar o servidor de IA e abrir a tela.
+
+**Acceptance Scenarios**:
+
+1. **Given** nenhum servidor configurado, **When** a tela abre, **Then** explica que a IA não está configurada, e o restante da aplicação funciona.
+2. **Given** o servidor fora do ar, **When** a tela abre ou uma pergunta é enviada, **Then** o analista vê uma mensagem clara.
+
+### Edge Cases
+
+- O modelo escreve uma consulta inválida, com nome inexistente ou que altera dados: ela é recusada, e o modelo recebe o motivo para corrigir.
+- A consulta volta vazia: a resposta não pode afirmar que o evento não ocorreu.
+- O resultado é grande: é cortado, e a tela informa o corte.
+- O modelo não chega a uma resposta: há um limite de consultas e de tempo.
+- Outra pergunta está em andamento: o sistema avisa que está ocupado.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: O sistema MUST responder perguntas em português com base em consultas ao grafo.
+- **FR-002**: Toda consulta executada MUST ser exibida com seus dados, fontes, classes de evidência e cobertura.
+- **FR-003**: As respostas MUST ser marcadas como geradas por IA e não verificadas.
+- **FR-004**: As consultas geradas MUST ser somente de leitura, com limite de linhas e de tempo.
+- **FR-005**: O modelo MUST receber as regras do projeto: ausência não é zero, associação não é causa, danos e prejuízos não se somam, e exposição não é perda.
+- **FR-006**: Dados e perguntas MUST ser enviados apenas ao servidor configurado pelo operador. O usuário MUST NOT poder alterá-lo.
+- **FR-007**: Perguntas, consultas e respostas MUST ser registradas com o usuário e a data, com a mesma retenção do registro de acesso.
+- **FR-008**: A falta ou a falha da IA MUST NOT afetar as demais telas.
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: 100% das respostas com dados mostram a consulta e a tabela que as sustentam.
+- **SC-002**: 100% das consultas que tentam alterar dados são recusadas.
+- **SC-003**: Em um conjunto de 10 perguntas reais com resposta conhecida, pelo menos 8 respostas coincidem com os dados. Depende do modelo escolhido e deve ser medido com ele.
+
+## Assumptions
+
+- O servidor de IA aceita a interface de chat da OpenAI com chamada de ferramentas, como o llama.cpp.
+- O servidor fica em rede de confiança do responsável.
+- Uma pergunta é processada por vez, o que basta para uso interno.
+- **Fora do escopo**: trocar o modelo pela tela, guardar conversas entre sessões e deixar a IA alterar o grafo.

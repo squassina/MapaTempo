@@ -243,6 +243,24 @@ paths:
               schema: {$ref: '#/components/schemas/Graph'}
         '404': {$ref: '#/components/responses/NotFound'}
         '503': {$ref: '#/components/responses/GraphUnavailable'}
+  /graph/wave/{disaster_id}:
+    get:
+      summary: Desastres próximos no tempo em municípios ligados por divisas
+      description: >
+        Parte do município do desastre e segue as divisas só por municípios que também têm registro na janela.
+        Cada Territory traz hops, a distância em divisas até a origem.
+      parameters:
+        - {name: disaster_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: days, in: query, description: Dias antes e depois do início, schema: {type: integer, minimum: 0, maximum: 15, default: 2}}
+        - {name: any_typology, in: query, description: Aceita desastres de outros fenômenos, schema: {type: boolean, default: false}}
+      responses:
+        '200':
+          description: Subgrafo com desastres, municípios e divisas
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Graph'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/GraphUnavailable'}
   /graph/neighborhood:
     get:
       summary: Vizinhos diretos de um nó
@@ -266,6 +284,52 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
         '503': {$ref: '#/components/responses/GraphUnavailable'}
+  /ask/status:
+    get:
+      summary: Se há um servidor de IA configurado e respondendo
+      responses:
+        '200':
+          description: Estado da IA. O endereço do servidor não é exposto.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, reachable, model]
+                properties:
+                  enabled: {type: boolean}
+                  reachable: {type: boolean}
+                  model: {type: [string, 'null']}
+  /ask:
+    post:
+      summary: Pergunta em linguagem natural, respondida com consultas ao grafo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: {type: string, minLength: 1, maxLength: 1000}
+                history:
+                  type: array
+                  maxItems: 4
+                  items:
+                    type: object
+                    required: [question, answer]
+                    properties:
+                      question: {type: string, maxLength: 1000}
+                      answer: {type: string, maxLength: 8000}
+      responses:
+        '200':
+          description: Eventos SSE, cada um com um AskEvent em data. O último é answer ou error.
+          content:
+            text/event-stream:
+              schema: {$ref: '#/components/schemas/AskEvent'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503':
+          description: IA não configurada
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
   /data-sources/status:
     get:
       summary: Última coleta, atraso, cobertura e falhas por fonte
@@ -509,6 +573,42 @@ components:
               type: {type: string}
               properties: {type: object}
         truncated: {type: boolean}
+    AskEvent:
+      oneOf:
+        - type: object
+          required: [type, step]
+          properties:
+            type: {type: string, const: thinking}
+            step: {type: integer}
+        - type: object
+          required: [type, cypher, columns, rows, truncated, error, sources]
+          properties:
+            type: {type: string, const: query}
+            cypher: {type: string}
+            columns: {type: array, items: {type: string}}
+            rows: {type: array, items: {type: array, items: {}}}
+            truncated: {type: boolean}
+            error: {type: [string, 'null'], description: Por que a consulta do modelo foi recusada}
+            sources:
+              type: array
+              items:
+                type: object
+                required: [source_id, evidence_class, coverage]
+                properties:
+                  source_id: {type: string}
+                  evidence_class: {$ref: '#/components/schemas/EvidenceClass'}
+                  coverage: {$ref: '#/components/schemas/Coverage'}
+        - type: object
+          required: [type, text, consulted]
+          properties:
+            type: {type: string, const: answer}
+            text: {type: string}
+            consulted: {type: boolean, description: Se alguma consulta funcionou antes da resposta}
+        - type: object
+          required: [type, message]
+          properties:
+            type: {type: string, const: error}
+            message: {type: string}
     SourceStatus:
       type: object
       required: [source_id, name, last_run_status, last_run_at, last_success_at, is_late, coverage, open_issues]

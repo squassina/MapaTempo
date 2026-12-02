@@ -649,6 +649,61 @@
       "attribute": []
     },
     {
+      "label": "BORDERS",
+      "fromNodeLabel": "Territory",
+      "toNodeLabel": "Territory",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "borders",
+          "mappedField": [
+            {
+              "sourceFieldName": "edge_id",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": "from_code",
+              "targetFieldName": "from_code"
+            },
+            {
+              "sourceFieldName": "to_code",
+              "targetFieldName": "to_code"
+            },
+            {
+              "sourceFieldName": "shared_km",
+              "targetFieldName": "shared_km"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "from_code",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "to_code",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "shared_km",
+          "type": "DOUBLE"
+        }
+      ]
+    },
+    {
       "label": "OBSERVED_IN",
       "fromNodeLabel": "WeatherObservation",
       "toNodeLabel": "Territory",

@@ -60,6 +60,7 @@ def db(owner_url, app_url, tmp_path, monkeypatch):
         ).fetchone()[0]
         owner.execute(f"TRUNCATE {tables}")
         for view in (
+            "territory_border",
             "disaster_record",
             "damage_record",
             "economic_loss",

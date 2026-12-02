@@ -12,6 +12,9 @@ class Settings:
     require_user: bool
     puppygraph_host: str
     puppygraph_password: str
+    ai_base_url: str
+    ai_model: str
+    ai_api_key: str
 
 
 def settings() -> Settings:
@@ -25,4 +28,8 @@ def settings() -> Settings:
         require_user=env.get("REQUIRE_USER_HEADER", "1") != "0",
         puppygraph_host=env.get("PUPPYGRAPH_HOST", "puppygraph"),
         puppygraph_password=env.get("PUPPYGRAPH_PASSWORD", ""),
+        # Servidor compatível com a API da OpenAI, como o llama.cpp: http://maquina:8080/v1. Vazio desliga o recurso.
+        ai_base_url=env.get("AI_BASE_URL", ""),
+        ai_model=env.get("AI_MODEL", "") or "local",
+        ai_api_key=env.get("AI_API_KEY", ""),
     )

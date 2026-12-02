@@ -224,6 +224,16 @@ description: "Tarefas de implementação do piloto São Paulo"
 
 ---
 
+## Phase 10: Divisas e onda de desastres
+
+**Purpose**: seguir um evento de município em município pelas divisas
+
+- [X] T078 Derivar as divisas em `backend/alembic/versions/0010_borders.py` e criar a aresta `BORDERS` em `puppygraph/schema.json`
+- [X] T079 Implementar `/graph/wave/{disaster_id}` em `backend/mapatempo/graph.py` e `backend/mapatempo/api/graph_routes.py`, com testes em `backend/tests/integration/test_api_graph.py` e `backend/tests/integration/test_graph.py`
+- [X] T080 Criar a visão "Onda de desastres" em `frontend/src/pages/Graph.tsx`, com testes em `frontend/tests/graph.test.tsx`
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies

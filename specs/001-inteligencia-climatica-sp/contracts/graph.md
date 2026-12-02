@@ -23,6 +23,7 @@ O arquivo implementado será `puppygraph/schema.json`, no formato 1.x. A senha d
 | Relação | Origem → destino | Propriedades |
 |---|---|---|
 | `CONTAINS` | Territory → Territory | |
+| `BORDERS` | Territory → Territory, nos dois sentidos | `shared_km`, na malha simplificada do IBGE |
 | `OBSERVED_IN` | WeatherObservation → Territory | |
 | `ALERTS_FOR` | WeatherAlert → Territory | |
 | `OCCURRED_IN` | Disaster → Territory | |
@@ -68,6 +69,10 @@ LIMIT $limit
 ```
 
 Os demais ramos são observações na janela, `HAS_DAMAGE`, `HAS_LOSS`, `EXPOSED_TO`, `PRODUCES` e `SUPPORTED_BY`. Os de exposição usam o último ano disponível que não seja posterior ao evento.
+
+### Onda de desastres
+
+Duas consultas, com a busca em largura no backend: os desastres na janela, do mesmo fenômeno por padrão, e as divisas entre os municípios deles. Um município entra se houver um caminho de divisas até a origem em que todos têm registro. Um caminho de tamanho variável em Cypher repetiria as combinações e exigiria um limite fixo de saltos.
 
 ## Invariantes testáveis
 

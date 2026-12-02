@@ -42,3 +42,17 @@ def test_changed_schema_or_missing_shape_writes_nothing(db):
     assert ingest(db, ibge, ibge_http(malha_municipios=json.dumps(mesh).encode())).status == "failed"
     assert count(db, "territory") == 0
     assert count(db, "raw_record") == 8
+
+
+def test_borders_are_symmetric_and_ignore_single_points(db):
+    def square(x, y):
+        return {"type": "Polygon", "coordinates": [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]]}
+
+    mesh = fixture_json("ibge/malha_municipios.json")
+    for feature, corner in zip(mesh["features"], [(0, 0), (1, 0), (1, 1), (5, 5)], strict=True):
+        feature["geometry"] = square(*corner)
+    codes = [f["properties"]["codarea"] for f in mesh["features"]]
+    assert ingest(db, ibge, ibge_http(malha_municipios=json.dumps(mesh).encode())).status == "succeeded"
+    pairs = {(r["from_code"], r["to_code"]) for r in db.execute("SELECT * FROM app.territory_border")}
+    a, b, c, _ = codes
+    assert pairs == {(a, b), (b, a), (b, c), (c, b)}  # a e c só se tocam em um vértice.

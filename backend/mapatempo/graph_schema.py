@@ -11,7 +11,10 @@ from psycopg.conninfo import conninfo_to_dict
 
 from mapatempo.config import settings
 
+# No contêiner, o arquivo fica ao lado de alembic/; no repositório, um nível acima de backend/.
 SCHEMA = Path(os.environ.get("GRAPH_SCHEMA", "puppygraph/schema.json"))
+if not SCHEMA.exists():
+    SCHEMA = Path("..") / SCHEMA
 
 
 def load() -> None:

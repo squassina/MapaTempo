@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException
 from starlette.staticfiles import StaticFiles
 
 from mapatempo import graph
-from mapatempo.api import alerts, events, evidence, exposure, graph_routes, sources, summary, territories, weather
+from mapatempo.api import alerts, ask, events, evidence, exposure, graph_routes, sources, summary, territories, weather
 from mapatempo.config import settings
 from mapatempo.db import pool
 
@@ -101,7 +101,7 @@ class Frontend(StaticFiles):
             return await super().get_response("index.html", scope)
 
 
-for module in (territories, weather, events, summary, evidence, exposure, alerts, sources, graph_routes):
+for module in (ask, territories, weather, events, summary, evidence, exposure, alerts, sources, graph_routes):
     app.include_router(module.router, prefix=PREFIX)
 
 app.mount("/", Frontend(directory=settings().web_dir, html=True, check_dir=False))

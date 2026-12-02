@@ -576,6 +576,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/graph/wave/{disaster_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Desastres próximos no tempo em municípios ligados por divisas
+         * @description Parte do município do desastre e segue as divisas só por municípios que também têm registro na janela. Cada Territory traz hops, a distância em divisas até a origem.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Dias antes e depois do início */
+                    days?: number;
+                    /** @description Aceita desastres de outros fenômenos */
+                    any_typology?: boolean;
+                };
+                header?: never;
+                path: {
+                    disaster_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Subgrafo com desastres, municípios e divisas */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Graph"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                503: components["responses"]["GraphUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/graph/neighborhood": {
         parameters: {
             query?: never;
@@ -615,6 +663,102 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ask/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Se há um servidor de IA configurado e respondendo */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Estado da IA. O endereço do servidor não é exposto. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            reachable: boolean;
+                            model: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pergunta em linguagem natural, respondida com consultas ao grafo */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        question: string;
+                        history?: {
+                            question: string;
+                            answer: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Eventos SSE, cada um com um AskEvent em data. O último é answer ou error. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/event-stream": components["schemas"]["AskEvent"];
+                    };
+                };
+                422: components["responses"]["Invalid"];
+                /** @description IA não configurada */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -890,6 +1034,35 @@ export interface components {
                 properties: Record<string, never>;
             }[];
             truncated: boolean;
+        };
+        AskEvent: {
+            /** @constant */
+            type: "thinking";
+            step: number;
+        } | {
+            /** @constant */
+            type: "query";
+            cypher: string;
+            columns: string[];
+            rows: unknown[][];
+            truncated: boolean;
+            /** @description Por que a consulta do modelo foi recusada */
+            error: string | null;
+            sources: {
+                source_id: string;
+                evidence_class: components["schemas"]["EvidenceClass"];
+                coverage: components["schemas"]["Coverage"];
+            }[];
+        } | {
+            /** @constant */
+            type: "answer";
+            text: string;
+            /** @description Se alguma consulta funcionou antes da resposta */
+            consulted: boolean;
+        } | {
+            /** @constant */
+            type: "error";
+            message: string;
         };
         SourceStatus: {
             source_id: string;

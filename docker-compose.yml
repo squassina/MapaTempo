@@ -53,6 +53,11 @@ services:
       PUPPYGRAPH_PASSWORD: ${PUPPYGRAPH_PASSWORD}
       RAW_DIR: /data/raw
       REQUIRE_USER_HEADER: "1"
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+    # Para um servidor de IA na própria máquina: http://host.docker.internal:8080/v1
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       db: {condition: service_healthy}
     healthcheck:
@@ -97,6 +102,8 @@ services:
       # Só o Caddy, na rede do Docker, pode informar X-Forwarded-*.
       OAUTH2_PROXY_TRUSTED_PROXY_IPS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
       OAUTH2_PROXY_UPSTREAMS: http://api:8000/
+      # Uma pergunta à IA pode levar minutos.
+      OAUTH2_PROXY_UPSTREAM_TIMEOUT: 660s
       OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
     depends_on:
       api: {condition: service_healthy}

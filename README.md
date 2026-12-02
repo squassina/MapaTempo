@@ -51,16 +51,41 @@ Do SIDRA, `raw.sidra_cell` guarda cada célula com os símbolos do IBGE. O senti
 
 Só os nomes e as malhas do IBGE são gravados direto, em `app.territory`.
 
+## Perguntar com IA (llama.cpp)
+
+A tela **Perguntar** responde em português com consultas ao grafo. Ela usa um servidor seu, compatível com a API da OpenAI, e nenhum dado vai para outro provedor. Na máquina do modelo:
+
+```bash
+llama-server -m modelo.gguf --jinja -c 16384 -np 1 --host 0.0.0.0 --port 8080 --api-key UMA_CHAVE
+```
+
+O `--jinja` é obrigatório: sem ele, o llama.cpp recusa chamadas de ferramenta. Depois, no `.env` da aplicação:
+
+```bash
+AI_BASE_URL=http://ENDERECO_DA_MAQUINA:8080/v1     # na mesma máquina: http://host.docker.internal:8080/v1
+AI_MODEL=nome-que-aparece-na-tela
+AI_API_KEY=UMA_CHAVE
+```
+
+```bash
+docker compose up -d --wait api
+```
+
+- **Modelo**: use um com suporte a ferramentas. Um de 4B, só na CPU, acertou as consultas simples e levou de 5 a 7 minutos por pergunta. Com GPU e um modelo maior, espere respostas mais rápidas e mais acertos.
+- **Rede**: o llama.cpp atende sem criptografia. Use-o em rede de confiança ou atrás de um proxy HTTPS, e sempre com `--api-key`.
+- **Limites**: 6 consultas, 100 linhas cada, 10 minutos e uma pergunta por vez.
+- **Registro**: perguntas, consultas e respostas ficam em `app.ask_log` por 180 dias, com o usuário. `infra/maintenance.sh` apaga as antigas.
+
+A resposta é sempre marcada como não verificada. Confira com as tabelas, que mostram os dados consultados, a fonte e o link para a origem.
+
 ## Consultar o grafo no PuppyGraph
 
 Em desenvolvimento, a interface do PuppyGraph abre em `http://127.0.0.1:8081`, só nesta máquina. Entre com o usuário `puppygraph` e a senha `PUPPYGRAPH_PASSWORD` do `.env`. Em produção ela fica fechada e com a IA desligada.
 
 - **Query**: consultas em openCypher.
-- **Chat**: perguntas em português. Exige uma chave da API da Anthropic, em `AI_API_KEY` no `.env` (depois, `docker compose up -d puppygraph` e a carga do schema). Use o modo **Query**, que não altera o grafo.
+- **Chat**: o chat do próprio PuppyGraph, com o mesmo servidor de IA do `.env` (`docker compose up -d --wait puppygraph` e a carga do schema, depois de mudar). Use o modo **Query**, que não altera o grafo.
 
-O chat envia ao provedor do modelo os nomes das tabelas, amostras de linhas e resultados. O PuppyGraph só lê o schema `graph`, que não contém o registro de acesso nem as descrições livres do Atlas. Cada pergunta é cobrada na conta da chave.
-
-As respostas da IA não passam pelas regras das telas. Confira a consulta gerada, e lembre que danos materiais e prejuízos não podem ser somados, que falta de registro não é zero e que proximidade não é causa.
+O chat do PuppyGraph não conhece as regras do projeto: danos materiais e prejuízos não podem ser somados, falta de registro não é zero e proximidade não é causa. A tela Perguntar recebe essas regras e confere as consultas.
 
 Mudanças feitas no grafo pela interface se perdem na próxima carga do `puppygraph/schema.json`.
 

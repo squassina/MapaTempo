@@ -41,6 +41,7 @@ export function EventDetail({ id }: { id: string }) {
               <p>
                 <EvidenceBadge value={event.evidence_class} /> <OriginButton title={event.protocol} refs={[event.ref]} />{" "}
                 <a className="button" href={`/grafo/${event.id}`}>Explorar cadeia de evidências</a>{" "}
+                <a className="button" href={`/grafo/${event.id}?ver=onda`}>Ver onda de desastres</a>{" "}
                 <a href={`/${filtersToSearch({ ibge_code: event.ibge_code, start, end, phenomenon: null })}`}>Ver no painel</a>
               </p>
               <section className="card">
