@@ -220,7 +220,7 @@ description: "Tarefas de implementação do piloto São Paulo"
 - [X] T074 Comparar os 15.300 registros derivados com os anteriores e registrar o resultado em `specs/001-inteligencia-climatica-sp/research.md`
 - [X] T075 Converter o Open-Meteo em `backend/mapatempo/ingest/open_meteo.py` e em uma nova migração, medindo com `backend/tests/performance/measure.py` a atualização com 4,7 milhões de linhas. Fazer antes de T038
 - [ ] T076 [P] Converter o SIDRA em `backend/mapatempo/ingest/sidra.py` e em uma nova migração, preservando em `raw` os símbolos `-`, `...`, `..` e `X` e todas as culturas
-- [ ] T077 [P] Converter o INMET em `backend/mapatempo/ingest/inmet.py` e em uma nova migração, preservando em `raw` os avisos de todo o país e os horários sem fuso
+- [X] T077 [P] Converter o INMET em `backend/mapatempo/ingest/inmet.py` e em uma nova migração, preservando em `raw` os avisos de todo o país e os horários sem fuso
 
 ---
 

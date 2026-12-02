@@ -1,106 +1,77 @@
-"""Avisos meteorológicos vigentes do INMET, só para municípios de São Paulo."""
+"""Avisos meteorológicos vigentes e futuros do INMET, do país inteiro, guardados como vieram em `raw`.
 
-import json
-from datetime import UTC, datetime, timedelta
+O filtro de São Paulo, o fuso, os polígonos e os municípios são SQL (migração 0008): app.inmet_value e app.load_alerts.
+Para aplicar uma regra nova ao que já foi coletado, execute app.rebuild_alerts().
+"""
+
+import logging
+from datetime import datetime
 from typing import Any
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from psycopg import errors
+from psycopg.types.json import Jsonb
 
-from mapatempo.ingest.common import Fetcher, Run, SourceError, require, require_keys
+from mapatempo.ingest.common import Fetcher, Payload, Run, SourceError, require, require_keys
+
+log = logging.getLogger("mapatempo.ingest")
 
 URL = "https://apiprevmet3.inmet.gov.br/avisos/ativos"
-STATE = "35"
-# A fonte não informa o fuso. Suposição a confirmar no spike S2.
 ZONE = ZoneInfo("America/Sao_Paulo")
 FIELDS = ("id", "descricao", "severidade", "inicio", "fim", "geocodes", "poligono", "riscos", "instrucoes", "encerrado")
 
 
-def parse_time(value: str) -> datetime:
-    """'2026-12-02 23:59' no horário local. A fonte também usa 24:00."""
-    day, _, clock = value.strip().partition(" ")
-    extra = timedelta(0)
-    if clock.startswith("24:00"):
-        clock, extra = "00:00", timedelta(days=1)
-    try:
-        return (datetime.strptime(f"{day} {clock[:5]}", "%Y-%m-%d %H:%M") + extra).replace(tzinfo=ZONE)
-    except ValueError as error:
-        raise SourceError(f"Horário inesperado: {value!r}") from error
+def _load(run: Run, raw_id: UUID, payload: Payload) -> None:
+    """Copia todos os avisos. Só uma mudança de estrutura impede a carga."""
+    body = payload.json()
+    require(isinstance(body, dict) and "hoje" in body, "A resposta do INMET não tem a chave 'hoje'")
+    alerts = [
+        (key, index, alert)
+        for key, group in body.items()
+        if isinstance(group, list)
+        for index, alert in enumerate(group)
+    ]
+    for key, index, alert in alerts:
+        require_keys(alert, FIELDS, f"aviso {key}[{index}]")
+    with run.transaction():
+        run.conn.execute("INSERT INTO raw.inmet_response VALUES (%s)", [raw_id])
+        for key, index, alert in alerts:
+            run.conn.execute(
+                """WITH version AS (SELECT %(id)s::text AS alert_id, md5(%(body)s::jsonb::text) AS body_md5),
+                    stored AS (INSERT INTO raw.inmet_alert SELECT alert_id, body_md5, %(body)s::jsonb FROM version
+                        ON CONFLICT DO NOTHING)
+                   INSERT INTO raw.inmet_sighting
+                       SELECT %(raw)s, %(key)s, %(index)s, alert_id, body_md5 FROM version""",
+                {"id": str(alert["id"]), "body": Jsonb(alert), "raw": raw_id, "key": key, "index": index},
+            )
+        stored = run.conn.execute("SELECT app.load_alerts(ARRAY[%s::uuid]) AS n", [raw_id]).fetchone()["n"]
+        run.counts["rows_read"] += len({str(alert["id"]) for _, _, alert in alerts})
+        run.counts["rows_upserted"] += stored
+        run.record_issues("app.inmet_issue", raw_id)
 
 
-def _texts(value: Any) -> list[str]:
-    return [str(v) for v in value] if isinstance(value, list) else [str(value)] if value else []
-
-
-def _geometry(run: Run, alert: dict[str, Any], where: dict[str, Any]) -> str | None:
-    """Um polígono inválido não descarta o aviso: os municípios vêm dos geocódigos."""
-    polygon = alert["poligono"]
-    if not polygon:
-        return None
-    text = polygon if isinstance(polygon, str) else json.dumps(polygon)
-    try:
-        with run.conn.transaction():
-            valid = run.conn.execute("SELECT ST_IsValid(ST_GeomFromGeoJSON(%s)) AS ok", [text]).fetchone()["ok"]
-    except errors.Error:
-        valid = False
-    if not valid:
-        run.issue("invalid_polygon", f"Aviso {alert['id']}: polígono ignorado", **where)
-    return text if valid else None
+def _recover(run: Run) -> None:
+    """Lê do arquivo as respostas que ainda não estão em `raw`. A fonte não tem histórico para pedir de novo."""
+    pending = run.conn.execute(
+        """SELECT * FROM app.raw_record p WHERE source_id = 'inmet'
+           AND NOT EXISTS (SELECT FROM raw.inmet_response r WHERE r.raw_record_id = p.id) ORDER BY retrieved_at"""
+    ).fetchall()
+    for record in pending:
+        try:
+            content = (run.raw_dir / record["storage_path"]).read_bytes()
+            _load(run, record["id"], Payload(record["url"], content, record["content_type"], None))
+        except (OSError, SourceError) as error:
+            log.warning("resposta %s não pôde ser lida: %s", record["id"], error)
+            # Marcada como lida para não falhar a cada hora; apague a marca para tentar de novo.
+            run.conn.execute("INSERT INTO raw.inmet_response VALUES (%s)", [record["id"]])
+            run.issue("unreadable_response", f"Resposta de {record['retrieved_at']:%Y-%m-%d %H:%M} UTC: {error}",
+                      raw_id=record["id"])  # fmt: skip
 
 
 def ingest(run: Run, http: Fetcher, **_: Any) -> None:
+    require(run.conn.execute("SELECT 1 FROM app.territory LIMIT 1").fetchone(), "Carregue antes: ingest ibge")
+    _recover(run)
     payload = http.get(URL)
-    raw_id = run.save_raw(payload)
-    body = payload.json()
-    require(isinstance(body, dict) and "hoje" in body, "A resposta do INMET não tem a chave 'hoje'")
-    groups = {key: value for key, value in body.items() if isinstance(value, list)}
-    known = {r["ibge_code"] for r in run.conn.execute("SELECT ibge_code FROM app.territory")}
-    require(known, "Carregue os territórios antes: ingest ibge")
-    common = run.provenance(raw_id, payload, "alert")
-    seen: set[str] = set()
-
-    with run.transaction():
-        for key, alerts in groups.items():
-            for index, alert in enumerate(alerts):
-                require_keys(alert, FIELDS, f"aviso {key}[{index}]")
-                external_id = str(alert["id"])
-                if external_id in seen:
-                    continue  # Um aviso de vários dias aparece em mais de uma chave.
-                seen.add(external_id)
-                run.counts["rows_read"] += 1
-                codes = {c.strip() for c in str(alert["geocodes"] or "").split(",")}
-                codes = {c for c in codes if c.startswith(STATE)} & known
-                if not codes:
-                    continue
-                locator = f"$.{key}[{index}]"
-                where = {"raw_id": raw_id, "locator": locator}
-                try:
-                    start, end = parse_time(alert["inicio"]), parse_time(alert["fim"])
-                    require(end >= start, "O fim é anterior ao início")
-                except SourceError as error:
-                    run.issue("invalid_alert", f"Aviso {external_id}: {error}", severity="error", **where)
-                    continue
-                row = common | {
-                    "external_id": external_id,
-                    "raw_locator": locator,
-                    "event": alert["descricao"],
-                    "severity": alert["severidade"],
-                    "description": None,
-                    "risks": _texts(alert["riscos"]),
-                    "instructions": _texts(alert["instrucoes"]),
-                    "valid_from": start,
-                    "valid_to": end,
-                    "cancelled": bool(alert["encerrado"]),
-                }
-                run.upsert("weather_alert", [row])
-                alert_id = run.conn.execute(
-                    """UPDATE app.weather_alert SET geom = ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326)
-                       WHERE source_id = 'inmet' AND external_id = %s RETURNING id""",
-                    [_geometry(run, alert, where), external_id],
-                ).fetchone()["id"]
-                run.conn.execute("DELETE FROM app.alert_territory WHERE alert_id = %s", [alert_id])
-                run.conn.execute(
-                    "INSERT INTO app.alert_territory SELECT %s, unnest(%s::text[])", [alert_id, sorted(codes)]
-                )
-        today = datetime.now(UTC).astimezone(ZONE).date()
-        run.set_coverage(today, today)
+    _load(run, run.save_raw(payload), payload)
+    today = datetime.now(ZONE).date()
+    run.set_coverage(today, today)

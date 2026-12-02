@@ -78,11 +78,22 @@ Derivada de `raw.open_meteo_daily` pela view `app.open_meteo_value`. É uma tabe
 - Nulos no fim da série, nos 10 dias anteriores ao pedido, ainda não foram publicados: não são gravados. Os demais nulos são `not_available`.
 - Índice (`ibge_code`, `variable`, `local_date`). Estimativa: 4,7 milhões de linhas para 4 anos.
 
+### raw.inmet_response, raw.inmet_alert e raw.inmet_sighting
+Avisos do país inteiro, sem alteração.
+
+- `raw.inmet_alert`: `alert_id`, `body_md5`, `body` (jsonb). Cada versão distinta de um aviso entra uma vez.
+- `raw.inmet_sighting`: em qual resposta, chave (`hoje`, `futuro`) e posição cada versão apareceu.
+- `raw.inmet_response`: respostas já lidas. As que faltam são lidas do arquivo na coleta seguinte, porque a fonte não tem histórico. Uma resposta ilegível gera `warning` e não é tentada de novo.
+
 ### weather_alert (P)
 `event`, `severity`, `description`, `risks` (text[]), `instructions` (text[]), `valid_from`, `valid_to`, `geom` (`Geometry, 4326`), `cancelled`.
 
-- Chave natural: (`source_id`, `external_id`), com `external_id` igual ao `id` do INMET. O `codigo` fica no payload.
-- `valid_to >= valid_from`.
+Derivada de `raw` pela view `app.inmet_value` e gravada só pela função `app.load_alerts`. `SELECT app.rebuild_alerts()` refaz as duas tabelas depois de uma mudança de regra.
+
+- Chave natural: (`source_id`, `external_id`), com `external_id` igual ao `id` do INMET. O `id` interno é derivado dela. Vale a coleta mais recente.
+- Entram só os avisos que citam algum município de `territory`.
+- `valid_to >= valid_from`. Um aviso com vigência inválida é rejeitado e vira problema de qualidade.
+- Um polígono inválido é ignorado, com `warning`, e o aviso é mantido.
 - Um aviso que deixa de aparecer na fonte não é apagado.
 
 ### alert_territory

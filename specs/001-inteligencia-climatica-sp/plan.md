@@ -132,7 +132,7 @@ cron → CLI de ingestão → payload em disco → PostgreSQL/PostGIS (raw → a
 
 ### Carga pura
 
-O Atlas e o Open-Meteo são copiados sem alteração para `raw`, e as regras são SQL sobre essa cópia (R11 em [research.md](research.md)). O SIDRA e o INMET ainda são transformados pelos conectores e devem seguir o mesmo caminho, na fase 9 de [tasks.md](tasks.md).
+O Atlas, o Open-Meteo e o INMET são copiados sem alteração para `raw`, e as regras são SQL sobre essa cópia (R11 em [research.md](research.md)). O SIDRA ainda é transformado pelo conector e deve seguir o mesmo caminho, na fase 9 de [tasks.md](tasks.md).
 
 ### Responsabilidades
 

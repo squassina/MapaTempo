@@ -43,7 +43,9 @@ O Atlas é copiado para o schema `raw` com as colunas e os valores da planilha. 
 
 O Open-Meteo também é guardado como veio, em `raw.open_meteo_daily`. As variáveis e os limites plausíveis ficam em `app.weather_variable`, e a abertura em dias, na migração `0007_open_meteo_raw.py`. Depois de mudar uma regra, refaça as observações com `docker compose exec db psql -U mapatempo_owner mapatempo -c "SELECT * FROM app.rebuild_weather()"`.
 
-O SIDRA e o INMET ainda são transformados na carga.
+Do INMET, `raw.inmet_alert` guarda os avisos do país inteiro, e a migração `0008_inmet_raw.py` define o que vale para São Paulo. O comando equivalente é `SELECT app.rebuild_alerts()`.
+
+O SIDRA ainda é transformado na carga.
 
 ## Produção
 
