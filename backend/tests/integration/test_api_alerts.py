@@ -1,5 +1,8 @@
+from datetime import date
+
 import pytest
 
+from mapatempo.api import alerts as alerts_api
 from mapatempo.ingest import inmet
 from tests.contract import assert_matches
 from tests.helpers import ingest
@@ -43,3 +46,23 @@ def test_provenance(client, alerted):
     ref = client.get(f"{URL}?start=2026-12-02&end=2026-12-02").json()["items"][0]["ref"]
     body = assert_matches(client.get(f"/api/v1/evidence/weather_alert/{ref['id']}"), "/evidence/{fact_type}/{id}")
     assert body["valid_period"] == "2026-12-02T12:17:00Z/2026-12-03T02:59:00Z"
+
+
+def test_days_between_collections_are_not_covered(client, alerted, monkeypatch):
+    """Duas coletas, em 01/11 e 10/11: os dias entre elas não foram observados."""
+    monkeypatch.setattr(alerts_api, "today", lambda: date(2026, 11, 20))
+    alerted.execute("UPDATE app.raw_record SET retrieved_at = '2026-11-01T12:00Z' WHERE source_id = 'inmet'")
+    ingest(alerted, inmet, http())
+    alerted.execute(
+        """UPDATE app.raw_record SET retrieved_at = '2026-11-10T12:00Z'
+           WHERE source_id = 'inmet' AND retrieved_at > '2026-11-02'"""
+    )
+
+    def days(start, end):
+        body = assert_matches(client.get(f"{URL}?start={start}&end={end}"), "/alerts")
+        return body["collected_days"], body["period_days"]
+
+    assert days("2026-11-01", "2026-11-10") == (2, 10)
+    assert days("2026-11-03", "2026-11-05") == (0, 3)
+    assert days("2026-11-10", "2026-11-30") == (1, 11)  # O futuro não conta como falta de coleta.
+    assert days("2026-12-01", "2026-12-02") == (0, 0)

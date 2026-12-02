@@ -104,7 +104,6 @@ frontend/
 puppygraph/schema.json
 infra/
 ├── Caddyfile
-├── crontab
 └── maintenance.sh       # backup e expurgo do registro de acesso
 .github/workflows/ci.yml
 README.md
@@ -120,7 +119,7 @@ docker-compose.override.yml  # só desenvolvimento: porta local e alvo dev
 ### Fluxo
 
 ```text
-cron → CLI de ingestão → payload em disco → PostgreSQL/PostGIS (raw → app)
+pessoa → CLI de ingestão → payload em disco → PostgreSQL/PostGIS (raw → app)
                                                    │
                               views graph.* ───────┤
                                     │              │
@@ -140,7 +139,7 @@ As quatro fontes de fatos (Atlas, Open-Meteo, INMET e SIDRA) são copiadas sem a
 - O banco, o PuppyGraph e sua interface ficam na rede interna do Compose. Só o Caddy publica portas.
 - A API confia no cabeçalho de usuário porque, em produção, só o oauth2-proxy a alcança.
 - Há dois papéis no banco além do dono: `app_rw` para API e ingestão, e `puppygraph_ro` só para `graph`.
-- A instalação deve incluir backup diário do banco e do volume de payloads, com restauração testada.
+- A instalação deve incluir backup regular do banco e do volume de payloads, com restauração testada.
 
 ### Telas
 
@@ -168,7 +167,7 @@ Executar antes do restante, pois podem mudar o design.
 3. **História 3 (P2)**: SIDRA e exposição.
 4. **História 4 (P2)**: views, schema do grafo, rotas `/graph/*` e tela Grafo.
 5. **História 5 (P3)**: INMET, estado das fontes e tela Fontes.
-6. **Produção**: TLS, OIDC, cron, backup e cenários do [quickstart](quickstart.md).
+6. **Produção**: TLS, OIDC, backup e cenários do [quickstart](quickstart.md).
 
 ## Cobertura dos critérios de aceite do MVP (§14)
 

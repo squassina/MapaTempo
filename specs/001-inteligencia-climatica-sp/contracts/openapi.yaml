@@ -126,9 +126,11 @@ paths:
                 allOf:
                   - $ref: '#/components/schemas/Page'
                   - type: object
-                    required: [items]
+                    required: [items, collected_days, period_days]
                     properties:
                       items: {type: array, items: {$ref: '#/components/schemas/Alert'}}
+                      collected_days: {type: integer, description: Dias do período em que houve coleta}
+                      period_days: {type: integer, description: 'Dias do período até hoje. A coleta é sob demanda, e a fonte não tem histórico.'}
         '422': {$ref: '#/components/responses/Invalid'}
   /events:
     get:

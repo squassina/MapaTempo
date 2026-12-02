@@ -260,6 +260,10 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["Page"] & {
                             items: components["schemas"]["Alert"][];
+                            /** @description Dias do período em que houve coleta */
+                            collected_days: number;
+                            /** @description Dias do período até hoje. A coleta é sob demanda, e a fonte não tem histórico. */
+                            period_days: number;
                         };
                     };
                 };

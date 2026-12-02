@@ -1,5 +1,5 @@
 #!/bin/sh
-# Backup diário do banco e dos payloads, e expurgo do registro de acesso.
+# Backup do banco e dos payloads, e expurgo do registro de acesso.
 # Uso: infra/maintenance.sh [diretório de backup]
 set -eu
 umask 077

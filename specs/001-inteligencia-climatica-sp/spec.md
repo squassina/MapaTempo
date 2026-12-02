@@ -16,6 +16,8 @@
 - Q: Escopo? → A: Os 7 critérios de aceite do MVP (§14).
 - Q: Público? → A: Uso interno.
 - Q: Hospedagem? → A: Servidor único.
+- Q: Uso comercial? → A: Não. O projeto é não comercial.
+- Q: Frequência de coleta? → A: Sob demanda, sem agendamento.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -157,6 +159,6 @@ O analista vê os alertas oficiais coletados e o estado de cada fonte: última c
 
 - A equipe é pequena, com até 20 usuários simultâneos, e já possui ou escolherá um provedor de identidade.
 - A carga meteorológica começa em 01/01/2023.
-- Atualização diária é suficiente, exceto para alertas, coletados a cada hora.
+- A coleta é sob demanda: uma pessoa a executa quando precisa, sem agendamento (decisão de 2026-12-02). Os alertas não têm histórico na fonte, então os dias sem coleta ficam sem cobertura, e a tela informa isso.
 - Climatologia e anomalias exigem histórico de 30 anos e ficam fora desta feature.
 - **Fora do escopo**: relatos de campo e anexos, estudos científicos, previsão meteorológica, estações, CONAB, ZARC, turismo, emprego, TerraBrasilis, consulta direta ao S2iD, bacias, área desenhada, exportação e relatórios. São features posteriores.

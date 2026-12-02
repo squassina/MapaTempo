@@ -1,6 +1,7 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter
 
@@ -18,6 +19,10 @@ from mapatempo.api.models import (
 from mapatempo.db import Db
 
 router = APIRouter()
+
+
+def today() -> date:
+    return datetime.now(ZoneInfo("America/Sao_Paulo")).date()
 
 
 @router.get("/alerts")
@@ -45,6 +50,15 @@ def alerts(
         },
     ).fetchall()  # fmt: skip
     page = rows[:limit]
+    # A coleta é sob demanda: entre duas coletas pode ter havido avisos que ninguém guardou.
+    collected = db.execute(
+        """SELECT count(DISTINCT (p.retrieved_at AT TIME ZONE 'America/Sao_Paulo')::date) AS days
+           FROM raw.inmet_response r JOIN app.raw_record p ON p.id = r.raw_record_id
+           WHERE (p.retrieved_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN %s AND %s
+             AND NOT EXISTS (SELECT FROM app.data_quality_issue q
+                 WHERE q.raw_record_id = p.id AND q.rule = 'unreadable_response')""",
+        [start, end],
+    ).fetchone()["days"]
     return {
         "items": [
             {
@@ -57,4 +71,6 @@ def alerts(
         ],
         "next_cursor": encode_cursor(page[-1]["valid_from"].isoformat(), page[-1]["id"]) if len(rows) > limit else None,
         "coverage": coverage(db, "inmet"),
+        "collected_days": collected,
+        "period_days": max(0, (min(end, today()) - start + timedelta(1)).days),
     }

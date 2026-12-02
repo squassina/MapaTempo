@@ -37,7 +37,7 @@ export function Sources() {
                         {source.last_error && <details><summary>Ver erro</summary><code>{source.last_error}</code></details>}
                       </td>
                       <td>{source.last_success_at ? formatInstant(source.last_success_at) : "nenhum"}</td>
-                      <td>{source.is_late ? "⚠ Atrasada" : "✔ Em dia"}</td>
+                      <td>{source.is_late ? "⚠ Desatualizada" : "✔ Em dia"}</td>
                       <td>{source.coverage.from ? formatCoverage(source.coverage) : "não se aplica ou ainda não coletada"}</td>
                       <td className="number">{source.municipalities_covered == null ? "não se aplica" : `${formatNumber(source.municipalities_covered)} de 645`}</td>
                       <td className="number">{formatNumber(source.open_issues)}</td>

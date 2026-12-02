@@ -200,7 +200,7 @@ description: "Tarefas de implementação do piloto São Paulo"
 **Purpose**: produção e verificação final
 
 - [ ] T065 [P] Criar `infra/Caddyfile` e o perfil `prod` em `docker-compose.yml` com Caddy e oauth2-proxy, cujo cabeçalho de usuário substitui qualquer valor enviado pelo cliente, e verificar no servidor que só o Caddy publica portas e que acesso sem login é negado. Exige domínio e cliente OIDC do responsável
-- [X] T066 [P] Criar `infra/crontab` com a agenda de `contracts/ingestion-cli.md` e `infra/maintenance.sh` com backup diário do banco e dos payloads e expurgo de acessos. Restrição em data-model.md: `access_log.at`
+- [X] T066 [P] Criar `infra/maintenance.sh` com backup do banco e dos payloads e expurgo de acessos. Restrição em data-model.md: `access_log.at`
 - [X] T067 Testar a restauração do backup em um ambiente vazio e documentar os passos em `README.md`, junto com instalação, operação e atribuição das fontes
 - [X] T068 [P] Criar `backend/tests/performance/measure.py`, que gera 4,7 milhões de observações sintéticas em um banco separado e mede o p95 das rotas e das consultas de grafo, e corrigir índices ou consultas até cumprir SC-006
 - [X] T069 [P] Revisar os textos de `frontend/src/` para garantir a ausência de linguagem causal (SC-007) e o uso por teclado e em telas estreitas

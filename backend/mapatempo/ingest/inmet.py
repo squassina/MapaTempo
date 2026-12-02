@@ -62,7 +62,7 @@ def _recover(run: Run) -> None:
             _load(run, record["id"], Payload(record["url"], content, record["content_type"], None))
         except (OSError, SourceError) as error:
             log.warning("resposta %s não pôde ser lida: %s", record["id"], error)
-            # Marcada como lida para não falhar a cada hora; apague a marca para tentar de novo.
+            # Marcada como lida para não falhar a cada coleta; apague a marca para tentar de novo.
             run.conn.execute("INSERT INTO raw.inmet_response VALUES (%s)", [record["id"]])
             run.issue("unreadable_response", f"Resposta de {record['retrieved_at']:%Y-%m-%d %H:%M} UTC: {error}",
                       raw_id=record["id"])  # fmt: skip

@@ -54,7 +54,7 @@ export const dashboardRoutes = {
   "/dashboard/summary": { metrics: [metric()] },
   "/weather/series": [series],
   "/events": { items: [event], next_cursor: null, coverage: ATLAS },
-  "/alerts": { items: [], next_cursor: null, coverage: coverage(null, null, "inmet") },
+  "/alerts": { items: [], next_cursor: null, coverage: coverage(null, null, "inmet"), collected_days: 0, period_days: 28 },
   "/exposure/economy": [],
   "/exposure/agriculture": [],
 };

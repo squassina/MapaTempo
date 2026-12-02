@@ -27,7 +27,7 @@
 
 ## R3. Alertas: INMET `avisos/ativos`
 
-- **Decision**: usar `https://apiprevmet3.inmet.gov.br/avisos/ativos` (JSON), a cada hora, filtrando geocódigos que começam com `35`. Descartar o RSS.
+- **Decision**: usar `https://apiprevmet3.inmet.gov.br/avisos/ativos` (JSON), sob demanda, filtrando os municípios de São Paulo em SQL. Descartar o RSS.
 - **Rationale**: o JSON tem `geocodes` com códigos IBGE, `poligono` em GeoJSON, `severidade`, `inicio`, `fim` e `codigo`. O RSS só tem nomes de regiões.
 - **Riscos**:
   - O servidor do INMET encerra a conexão do `curl` (`Connection reset by peer`), mas responde 200 ao cliente da aplicação, que se identifica como `mapatempo/0.1`. Os dois testes foram feitos em 2026-12-02, da máquina de desenvolvimento. O acesso pelo servidor final ainda é **não verificado** (S2). Bloqueios não serão contornados.
@@ -81,11 +81,12 @@
 - **Rationale**: um servidor único e uma API que é o único leitor não precisam de um serviço S3. O hash garante deduplicação e integridade.
 - **Alternatives considered**: MinIO (mais um serviço para operar, sem ganho aqui); `bytea` no PostgreSQL (o XLSX de 71 MB incha os backups). Migrar para S3 quando houver mais de um servidor.
 
-## R8. Orquestração: cron
+## R8. Orquestração: sob demanda
 
-- **Decision**: CLI `python -m mapatempo.ingest <fonte>` chamada pelo cron do servidor. Um advisory lock por fonte impede execuções simultâneas.
-- **Rationale**: são 4 fontes independentes. `ingestion_run` já guarda estado, watermark e erro.
-- **Alternatives considered**: Prefect (um servidor a mais; reavaliar quando houver dependências entre coletas).
+- **Decision**: CLI `python -m mapatempo.ingest <fonte>`, executada por uma pessoa quando precisa dos dados. Não há agendamento (decisão do responsável em 2026-12-02). Um advisory lock por fonte impede execuções simultâneas.
+- **Rationale**: são 4 fontes independentes, e `ingestion_run` guarda estado, watermark e erro.
+- **Consequências**: Atlas, SIDRA, IBGE e Open-Meteo têm histórico, e uma coleta tardia recupera o que faltou. O INMET não tem: avisos publicados entre duas coletas se perdem. A API informa em quantos dias do período houve coleta, e a tela não trata os demais como "nenhum alerta".
+- **Alternatives considered**: cron (descartado pelo responsável); Prefect (um servidor a mais, sem necessidade).
 
 ## R9. Autenticação e TLS
 
@@ -110,7 +111,7 @@
 - **Verificação**: os 2.788 desastres, 9.232 danos e 3.280 prejuízos derivados são iguais, campo a campo, aos que o conector antigo gravava. A única diferença intencional é a limpeza de `_x000D_` e de quebras de linha nas pontas dos textos.
 - **Custo**: `raw` ocupa 184 MB por versão do Atlas, com as 76.190 linhas do Brasil nas duas planilhas, e a carga leva cerca de 1,5 minuto.
 - **Open-Meteo**: `weather_observation` é uma tabela preenchida só por SQL, um lote por vez, e não uma view materializada. Com 4 anos do estado sintéticos (67.725 respostas e 4,74 milhões de observações), `raw` ocupa 109 MB, a tabela derivada ocupa 2,2 GB e refazer tudo leva 5,6 minutos, o que é aceitável para uma mudança de regra e não para uma atualização diária. Os 140 valores reais já coletados ficaram idênticos.
-- **INMET**: a coleta é de hora em hora e repete os avisos, então `raw` guarda cada versão distinta uma vez e registra onde ela apareceu. Em 4 coletas, 32 aparições ocuparam 8 versões (296 kB). Os 5 avisos já gravados foram recuperados dos arquivos e ficaram iguais, inclusive polígonos e municípios.
+- **INMET**: coletas próximas repetem os avisos, então `raw` guarda cada versão distinta uma vez e registra onde ela apareceu. Em 4 coletas, 32 aparições ocuparam 8 versões (296 kB). Os 5 avisos já gravados foram recuperados dos arquivos e ficaram iguais, inclusive polígonos e municípios.
 - **SIDRA**: `raw` guarda 906.644 itens (208 MB), contando todas as culturas, até as combinações vazias. Os 18.060 indicadores e 26.099 registros agrícolas derivados têm os mesmos valores de antes. A coleta completa leva 2 minutos, e só a verificação, 13 segundos. Uma revisão do IBGE acrescenta uma cópia do ano revisado.
 - **JIT**: desligado para `app_rw`. A compilação custava 0,9 s por lote, contra 0,02 s de execução.
 - **Alternatives considered**: PuppyGraph direto sobre as tabelas `raw` (não separa colunas em nós e não filtra zeros); DuckDB sobre arquivos (segunda fonte de dados, sem PostGIS).

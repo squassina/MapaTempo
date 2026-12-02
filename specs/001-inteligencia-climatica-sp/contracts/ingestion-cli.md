@@ -26,14 +26,16 @@ A última linha de stdout é um JSON com `run_id`, `source`, `status`, `rows_rea
 5. Gravar fatos e watermark na mesma transação, com upsert pela chave natural.
 6. Após 5 falhas seguidas de rede, abortar a execução da fonte.
 
-## Agenda
+## Coleta sob demanda
 
-| Fonte | Frequência | Incremental |
+Não há agendamento. "Desatualizada", na tela Fontes, indica que passou o prazo sugerido desde o último sucesso.
+
+| Fonte | Prazo sugerido | O que uma execução faz |
 |---|---|---|
-| `inmet` | a cada hora | avisos vigentes |
-| `open_meteo` | diária | refaz os últimos 10 dias e continua o backfill até 8.000 chamadas ponderadas por dia |
-| `atlas` | semanal | baixa só se o nome do arquivo publicado mudou |
-| `sidra` | mensal | últimos anos com valores |
-| `ibge` | semestral | malha e lista completas |
+| `inmet` | no dia em que os avisos importam | guarda os avisos vigentes e futuros. A fonte não tem histórico: dias sem coleta não se recuperam |
+| `open_meteo` | 2 dias | refaz os últimos 10 dias e continua o histórico até 8.000 chamadas ponderadas por dia. Recupera dias pulados |
+| `atlas` | 9 dias | baixa só se o nome do arquivo publicado mudou |
+| `sidra` | 40 dias | baixa só os anos que o IBGE modificou |
+| `ibge` | 200 dias | malha e lista completas |
 
 `ibge` é pré-requisito das demais fontes na primeira carga.

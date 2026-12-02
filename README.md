@@ -33,9 +33,11 @@ docker compose run --rm api python -m mapatempo.ingest inmet
 docker compose run --rm api python -m mapatempo.ingest open_meteo
 ```
 
-> `open_meteo` sem datas carrega o estado inteiro desde 2023, em parcelas de até 8.000 chamadas por dia. Uma execução diária completa o histórico em 9 a 13 dias. O projeto usa o plano gratuito do Open-Meteo, que é só para uso não comercial.
+> `open_meteo` sem datas carrega o estado inteiro desde 2023, em parcelas de até 8.000 chamadas por dia. Cada execução continua de onde a anterior parou, e uma por dia completa o histórico em 9 a 13 dias. O projeto usa o plano gratuito do Open-Meteo, que é só para uso não comercial.
 
 Para um teste pequeno: `open_meteo --from 2023-02-01 --to 2023-02-28 --municipality 3550704`.
+
+A coleta é sob demanda, sem agendamento. Rode o comando de uma fonte quando quiser atualizá-la; a tela Fontes mostra quais estão desatualizadas. O INMET só publica avisos vigentes e futuros, então os dias sem coleta ficam sem cobertura, e a tela avisa.
 
 ## Dados puros e regras
 
@@ -58,8 +60,7 @@ Só os nomes e as malhas do IBGE são gravados direto, em `app.territory`.
    docker compose -f docker-compose.yml --profile prod up -d --build
    ```
 
-3. Instale [infra/crontab](infra/crontab), ajustando o caminho. Ele agenda as coletas e o backup.
-4. Confira: só o Caddy publica portas (`docker compose ps`), e abrir o endereço sem sessão leva ao login.
+3. Confira: só o Caddy publica portas (`docker compose ps`), e abrir o endereço sem sessão leva ao login.
 
 Use o mesmo `-f docker-compose.yml` nos demais comandos de produção.
 
