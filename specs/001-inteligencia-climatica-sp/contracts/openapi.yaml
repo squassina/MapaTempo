@@ -34,8 +34,38 @@ paths:
           description: FeatureCollection. disaster_count nulo significa período sem cobertura.
           content:
             application/geo+json:
-              schema: {type: object}
+              schema:
+                type: object
+                required: [type, features, coverage]
+                properties:
+                  type: {type: string, const: FeatureCollection}
+                  coverage: {$ref: '#/components/schemas/Coverage'}
+                  features:
+                    type: array
+                    items:
+                      type: object
+                      required: [type, geometry, properties]
+                      properties:
+                        type: {type: string, const: Feature}
+                        geometry: {type: object}
+                        properties:
+                          type: object
+                          required: [ibge_code, name, disaster_count, id]
+                          properties:
+                            ibge_code: {type: string}
+                            name: {type: string}
+                            disaster_count: {type: [integer, 'null']}
+                            id: {type: string, format: uuid}
         '422': {$ref: '#/components/responses/Invalid'}
+  /phenomena:
+    get:
+      summary: Tipologias de desastre existentes nos registros
+      responses:
+        '200':
+          description: Nomes em ordem alfabética
+          content:
+            application/json:
+              schema: {type: array, items: {type: string}}
   /dashboard/summary:
     get:
       summary: Indicadores do período e do território
@@ -96,6 +126,7 @@ paths:
                 allOf:
                   - $ref: '#/components/schemas/Page'
                   - type: object
+                    required: [items]
                     properties:
                       items: {type: array, items: {$ref: '#/components/schemas/Alert'}}
         '422': {$ref: '#/components/responses/Invalid'}
@@ -119,6 +150,7 @@ paths:
                 allOf:
                   - $ref: '#/components/schemas/Page'
                   - type: object
+                    required: [items]
                     properties:
                       items: {type: array, items: {$ref: '#/components/schemas/Event'}}
         '422': {$ref: '#/components/responses/Invalid'}
@@ -314,7 +346,6 @@ components:
       type: object
       required: [items, next_cursor, coverage]
       properties:
-        items: {type: array}
         next_cursor: {type: [string, 'null']}
         coverage: {$ref: '#/components/schemas/Coverage'}
     Territory:
@@ -337,6 +368,7 @@ components:
         unit: {type: string}
         period: {type: string, description: Ano ou intervalo ISO 8601}
         price_base: {type: [string, 'null'], format: date, description: Nulo em valores nominais ou não monetários}
+        note: {type: [string, 'null'], description: O que o valor inclui ou deixa de fora}
         evidence_class: {$ref: '#/components/schemas/EvidenceClass'}
         coverage: {$ref: '#/components/schemas/Coverage'}
         refs:
@@ -461,7 +493,7 @@ components:
             type: object
             required: [id, label, properties]
             properties:
-              id: {type: string}
+              id: {type: string, description: 'Label e chave, no formato Label:chave'}
               label: {type: string}
               properties: {type: object}
         edges:

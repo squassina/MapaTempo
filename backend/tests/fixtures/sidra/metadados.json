@@ -1,0 +1,49 @@
+{
+ "id": 5457,
+ "nome": "Área plantada ou destinada à colheita, área colhida, quantidade produzida, rendimento médio e valor da produção das lavouras temporárias e permanentes",
+ "classificacoes": [
+  {
+   "id": 782,
+   "nome": "Produto das lavouras temporárias e permanentes",
+   "sumarizacao": {
+    "status": true,
+    "excecao": [
+     214,
+     112
+    ]
+   },
+   "categorias": [
+    {
+     "id": 0,
+     "nome": "Total",
+     "unidade": null,
+     "nivel": 0
+    },
+    {
+     "id": 40092,
+     "nome": "Abacaxi*",
+     "unidade": null,
+     "nivel": 1
+    },
+    {
+     "id": 40106,
+     "nome": "Cana-de-açúcar",
+     "unidade": null,
+     "nivel": 1
+    },
+    {
+     "id": 40122,
+     "nome": "Milho (em grão)",
+     "unidade": null,
+     "nivel": 1
+    },
+    {
+     "id": 40124,
+     "nome": "Soja (em grão)",
+     "unidade": null,
+     "nivel": 1
+    }
+   ]
+  }
+ ]
+}

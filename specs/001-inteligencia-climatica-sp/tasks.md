@@ -26,11 +26,11 @@ description: "Tarefas de implementação do piloto São Paulo"
 
 **Purpose**: projeto executável e vazio
 
-- [ ] T001 Criar `backend/pyproject.toml` e `backend/uv.lock` com Python 3.13, as dependências de R10 e o grupo dev (pytest, ruff, jsonschema, PyYAML), além do pacote `backend/mapatempo/__init__.py` e do marcador pytest `graph`, que fica fora da execução padrão
-- [ ] T002 [P] Criar o projeto Vite com React e TypeScript em `frontend/package.json`, com MapLibre GL JS, ECharts, Vitest, Testing Library e um script que gera `frontend/src/api/schema.d.ts` a partir de `specs/001-inteligencia-climatica-sp/contracts/openapi.yaml`
-- [ ] T003 [P] Criar `.gitignore` e `.env.example` na raiz, com senhas sem valor padrão, e garantir que `.env`, payloads e backups não sejam versionados
-- [ ] T004 Criar `backend/Dockerfile` com estágio que compila o frontend, alvo `prod` sem dependências de teste e alvo `dev` com elas, executando como usuário não root
-- [ ] T005 Criar `docker-compose.yml` com `db` (PostGIS sobre PostgreSQL 17), `puppygraph` 1.21.0 (ulimit nofile 65536 e `QUERY_TIMEOUT`) e `api`, com healthchecks, volumes persistentes e nenhuma porta publicada, e `docker-compose.override.yml` com a API em `127.0.0.1:8000` e o alvo `dev`
+- [X] T001 Criar `backend/pyproject.toml` e `backend/uv.lock` com Python 3.13, as dependências de R10 e o grupo dev (pytest, ruff, jsonschema, PyYAML), além do pacote `backend/mapatempo/__init__.py` e do marcador pytest `graph`, que fica fora da execução padrão
+- [X] T002 [P] Criar o projeto Vite com React e TypeScript em `frontend/package.json`, com MapLibre GL JS, ECharts, Vitest, Testing Library e um script que gera `frontend/src/api/schema.d.ts` a partir de `specs/001-inteligencia-climatica-sp/contracts/openapi.yaml`
+- [X] T003 [P] Criar `.gitignore` e `.env.example` na raiz, com senhas sem valor padrão, e garantir que `.env`, payloads e backups não sejam versionados
+- [X] T004 Criar `backend/Dockerfile` com estágio que compila o frontend, alvo `prod` sem dependências de teste e alvo `dev` com elas, executando como usuário não root
+- [X] T005 Criar `docker-compose.yml` com `db` (PostGIS sobre PostgreSQL 17), `puppygraph` 1.21.0 (ulimit nofile 65536 e `QUERY_TIMEOUT`) e `api`, com healthchecks, volumes persistentes e nenhuma porta publicada, e `docker-compose.override.yml` com a API em `127.0.0.1:8000` e o alvo `dev`
 
 ---
 
@@ -42,32 +42,32 @@ description: "Tarefas de implementação do piloto São Paulo"
 
 ### Spikes
 
-- [ ] T006 Executar S1 com uma view e uma aresta de teste no PuppyGraph 1.21.0, verificando leitura de views, parâmetros por Bolt, alias em arestas e usuário só de leitura, e registrar o resultado em `specs/001-inteligencia-climatica-sp/research.md` (R5); se falhar, aplicar a alternativa do plano em `contracts/graph.md`. Exige 8 GB de RAM livres
+- [X] T006 Executar S1 com uma view e uma aresta de teste no PuppyGraph 1.21.0, verificando leitura de views, parâmetros por Bolt, alias em arestas e usuário só de leitura, e registrar o resultado em `specs/001-inteligencia-climatica-sp/research.md` (R5); se falhar, aplicar a alternativa do plano em `contracts/graph.md`. Exige 8 GB de RAM livres
 - [ ] T007 [P] Executar S2 no servidor final, com um GET em `avisos/ativos`, guardar a resposta completa, confirmar o fuso e as chaves além de `hoje`, e registrar em `specs/001-inteligencia-climatica-sp/research.md` (R3). Depende de uma pessoa com acesso ao servidor. Não bloqueia as histórias 1 a 4
-- [ ] T008 [P] Obter do responsável pelo produto a decisão S3 sobre a licença do Open-Meteo e registrá-la em `specs/001-inteligencia-climatica-sp/research.md` (R2). Bloqueia a carga estadual (T038), não o código
+- [X] T008 [P] Obter do responsável pelo produto a decisão S3 sobre a licença do Open-Meteo e registrá-la em `specs/001-inteligencia-climatica-sp/research.md` (R2). Bloqueia a carga estadual (T038), não o código
 
 ### Banco
 
-- [ ] T009 Configurar o Alembic em `backend/alembic.ini` e `backend/alembic/env.py`, a configuração por ambiente em `backend/mapatempo/config.py` e o pool psycopg em `backend/mapatempo/db.py`
-- [ ] T010 Criar em `backend/alembic/versions/0001_base.py` a extensão PostGIS, os schemas `app` e `graph`, os papéis `app_rw` e `puppygraph_ro`, os tipos comuns, as tabelas de ingestão, `territory` e `access_log`, e a carga inicial de `source` com licença, atribuição e limitações. Licença não confirmada fica nula. Restrições em data-model.md: `Tipos comuns.evidence_class`, `Tipos comuns.value_status`, `Tipos comuns.quality_status`, `source.id`, `ingestion_run.mode`, `ingestion_run.status`, `ingestion_run.watermark`, `raw_record.request_params`, `raw_record.sha256`, `data_quality_issue.severity`, `territory.ibge_code`, `territory.territory_type`, `territory.geom`, `territory.query_point`, `access_log.at`; e, para toda tabela (P), `Colunas de proveniência.id`, `Colunas de proveniência.source_id`, `Colunas de proveniência.external_id`, `Colunas de proveniência.raw_record_id`, `Colunas de proveniência.raw_locator`, `Colunas de proveniência.ingestion_run_id`, `Colunas de proveniência.source_updated_at`, `Colunas de proveniência.retrieved_at`, `Colunas de proveniência.evidence_class`, `Colunas de proveniência.quality_status`, `Colunas de proveniência.created_at`, `Colunas de proveniência.updated_at`
-- [ ] T011 Criar em `backend/alembic/versions/0002_weather_disasters.py` as tabelas `weather_observation`, `disaster_record`, `damage_record` e `economic_loss`, com chaves naturais e índices. Restrições em data-model.md: `weather_observation.ibge_code`, `weather_observation.variable`, `weather_observation.value`, `weather_observation.value_status`, `weather_observation.unit`, `weather_observation.valid_from`, `weather_observation.valid_to`, `weather_observation.local_date`, `weather_observation.model`, `disaster_record.external_id`, `disaster_record.started_on`, `disaster_record.registered_on`, `disaster_record.ended_on`, `disaster_record.recognition_status`, `damage_record.disaster_id`, `damage_record.external_id`, `damage_record.category`, `damage_record.measure`, `damage_record.quantity`, `damage_record.amount_corrected`, `damage_record.price_base`, `economic_loss.disaster_id`, `economic_loss.external_id`, `economic_loss.loss_type`, `economic_loss.amount_nominal`, `economic_loss.amount_corrected`, `economic_loss.currency`, `economic_loss.price_base`
-- [ ] T012 Criar em `backend/alembic/versions/0003_exposure.py` as tabelas `economic_activity` (com suas quatro linhas), `crop`, `municipal_indicator` e `agricultural_production`. Restrições em data-model.md: `economic_activity.id`, `economic_activity.sidra_variable`, `crop.id`, `municipal_indicator.ibge_code`, `municipal_indicator.indicator`, `municipal_indicator.activity_id`, `municipal_indicator.year`, `municipal_indicator.value`, `municipal_indicator.value_status`, `agricultural_production.ibge_code`, `agricultural_production.crop_id`, `agricultural_production.year`, `agricultural_production.value_status`
-- [ ] T013 Criar em `backend/alembic/versions/0004_alerts.py` as tabelas `weather_alert` e `alert_territory`. Restrições em data-model.md: `weather_alert.external_id`, `weather_alert.risks`, `weather_alert.instructions`, `weather_alert.valid_from`, `weather_alert.valid_to`, `weather_alert.geom`, `alert_territory.alert_id`, `alert_territory.ibge_code`
-- [ ] T014 Criar em `backend/tests/conftest.py` um banco de teste separado, migrado do zero, com isolamento por teste e bloqueio de acesso HTTP externo, e em `backend/tests/integration/test_migrations.py` a verificação das chaves naturais e das restrições de nulidade entre valor e status
+- [X] T009 Configurar o Alembic em `backend/alembic.ini` e `backend/alembic/env.py`, a configuração por ambiente em `backend/mapatempo/config.py` e o pool psycopg em `backend/mapatempo/db.py`
+- [X] T010 Criar em `backend/alembic/versions/0001_base.py` a extensão PostGIS, os schemas `app` e `graph`, os papéis `app_rw` e `puppygraph_ro`, os tipos comuns, as tabelas de ingestão, `territory` e `access_log`, e a carga inicial de `source` com licença, atribuição e limitações. Licença não confirmada fica nula. Restrições em data-model.md: `Tipos comuns.evidence_class`, `Tipos comuns.value_status`, `Tipos comuns.quality_status`, `source.id`, `ingestion_run.mode`, `ingestion_run.status`, `ingestion_run.watermark`, `raw_record.request_params`, `raw_record.sha256`, `data_quality_issue.severity`, `territory.ibge_code`, `territory.territory_type`, `territory.geom`, `territory.query_point`, `access_log.at`; e, para toda tabela (P), `Colunas de proveniência.id`, `Colunas de proveniência.source_id`, `Colunas de proveniência.external_id`, `Colunas de proveniência.raw_record_id`, `Colunas de proveniência.raw_locator`, `Colunas de proveniência.ingestion_run_id`, `Colunas de proveniência.source_updated_at`, `Colunas de proveniência.retrieved_at`, `Colunas de proveniência.evidence_class`, `Colunas de proveniência.quality_status`, `Colunas de proveniência.created_at`, `Colunas de proveniência.updated_at`
+- [X] T011 Criar em `backend/alembic/versions/0002_weather_disasters.py` as tabelas `weather_observation`, `disaster_record`, `damage_record` e `economic_loss`, com chaves naturais e índices. Restrições em data-model.md: `weather_observation.ibge_code`, `weather_observation.variable`, `weather_observation.value`, `weather_observation.value_status`, `weather_observation.unit`, `weather_observation.valid_from`, `weather_observation.valid_to`, `weather_observation.local_date`, `weather_observation.model`, `disaster_record.external_id`, `disaster_record.started_on`, `disaster_record.registered_on`, `disaster_record.ended_on`, `disaster_record.recognition_status`, `damage_record.disaster_id`, `damage_record.external_id`, `damage_record.category`, `damage_record.measure`, `damage_record.quantity`, `damage_record.amount_corrected`, `damage_record.price_base`, `economic_loss.disaster_id`, `economic_loss.external_id`, `economic_loss.loss_type`, `economic_loss.amount_nominal`, `economic_loss.amount_corrected`, `economic_loss.currency`, `economic_loss.price_base`
+- [X] T012 Criar em `backend/alembic/versions/0003_exposure.py` as tabelas `economic_activity` (com suas quatro linhas), `crop`, `municipal_indicator` e `agricultural_production`. Restrições em data-model.md: `economic_activity.id`, `economic_activity.sidra_variable`, `crop.id`, `municipal_indicator.ibge_code`, `municipal_indicator.indicator`, `municipal_indicator.activity_id`, `municipal_indicator.year`, `municipal_indicator.value`, `municipal_indicator.value_status`, `agricultural_production.ibge_code`, `agricultural_production.crop_id`, `agricultural_production.year`, `agricultural_production.value_status`
+- [X] T013 Criar em `backend/alembic/versions/0004_alerts.py` as tabelas `weather_alert` e `alert_territory`. Restrições em data-model.md: `weather_alert.external_id`, `weather_alert.risks`, `weather_alert.instructions`, `weather_alert.valid_from`, `weather_alert.valid_to`, `weather_alert.geom`, `alert_territory.alert_id`, `alert_territory.ibge_code`
+- [X] T014 Criar em `backend/tests/conftest.py` um banco de teste separado, migrado do zero, com isolamento por teste e bloqueio de acesso HTTP externo, e em `backend/tests/integration/test_migrations.py` a verificação das chaves naturais e das restrições de nulidade entre valor e status
 
 ### Ingestão comum e territórios
 
-- [ ] T015 [P] Escrever `backend/tests/unit/test_ingest_common.py` e `backend/tests/integration/test_ingest_run.py` para: timeout, tentativas, `Retry-After`, 4xx sem repetição, aborto após 5 falhas, payload gravado antes da transformação, payload repetido sem novo arquivo, lock ocupado (código 3), execução órfã marcada `failed` e watermark intacto após rollback
-- [ ] T016 Implementar `backend/mapatempo/ingest/common.py` com cliente HTTP, gravação bruta atômica por SHA-256, ciclo de vida da execução, advisory lock, upsert e problemas de qualidade, conforme `contracts/ingestion-cli.md`. Restrições em data-model.md: `raw_record.storage_path`, `raw_record.sha256`, `ingestion_run.status`, `ingestion_run.watermark`
-- [ ] T017 Implementar a CLI em `backend/mapatempo/ingest/__main__.py` com argumentos, códigos de saída e JSON final de `contracts/ingestion-cli.md`, e seus testes em `backend/tests/unit/test_ingest_cli.py`
-- [ ] T018 [P] Salvar recortes reais de municípios e malha em `backend/tests/fixtures/ibge/` e escrever `backend/tests/integration/test_ibge.py` para geometria inválida, campo ausente, hierarquia estado-município e repetição sem duplicar
-- [ ] T019 Implementar `backend/mapatempo/ingest/ibge.py` (R4), carregando o estado 35 e seus municípios. A carga real só é `succeeded` com 645 municípios e 645 geometrias. Restrições em data-model.md: `territory.ibge_code`, `territory.parent_code`, `territory.geom`, `territory.query_point`
+- [X] T015 [P] Escrever `backend/tests/unit/test_ingest_common.py` e `backend/tests/integration/test_ingest_run.py` para: timeout, tentativas, `Retry-After`, 4xx sem repetição, aborto após 5 falhas, payload gravado antes da transformação, payload repetido sem novo arquivo, lock ocupado (código 3), execução órfã marcada `failed` e watermark intacto após rollback
+- [X] T016 Implementar `backend/mapatempo/ingest/common.py` com cliente HTTP, gravação bruta atômica por SHA-256, ciclo de vida da execução, advisory lock, upsert e problemas de qualidade, conforme `contracts/ingestion-cli.md`. Restrições em data-model.md: `raw_record.storage_path`, `raw_record.sha256`, `ingestion_run.status`, `ingestion_run.watermark`
+- [X] T017 Implementar a CLI em `backend/mapatempo/ingest/__main__.py` com argumentos, códigos de saída e JSON final de `contracts/ingestion-cli.md`, e seus testes em `backend/tests/unit/test_ingest_cli.py`
+- [X] T018 [P] Salvar recortes reais de municípios e malha em `backend/tests/fixtures/ibge/` e escrever `backend/tests/integration/test_ibge.py` para geometria inválida, campo ausente, hierarquia estado-município e repetição sem duplicar
+- [X] T019 Implementar `backend/mapatempo/ingest/ibge.py` (R4), carregando o estado 35 e seus municípios. A carga real só é `succeeded` com 645 municípios e 645 geometrias. Restrições em data-model.md: `territory.ibge_code`, `territory.parent_code`, `territory.geom`, `territory.query_point`
 
 ### Casca da aplicação
 
-- [ ] T020 [P] Escrever `backend/tests/integration/test_app.py` para `/health` (banco e grafo, inclusive grafo fora do ar), registro de acesso e resposta 401 sem cabeçalho de usuário em modo de produção, e o validador de respostas contra o contrato em `backend/tests/contract.py`
-- [ ] T021 Implementar `backend/mapatempo/api/__init__.py` com a aplicação, `/api/v1/health`, o middleware de `access_log`, a exigência do cabeçalho do oauth2-proxy em produção, os erros padronizados e a entrega do frontend compilado, e `backend/mapatempo/api/models.py` com `FactRef`, `Coverage`, `Metric` e paginação por cursor
-- [ ] T022 [P] Criar a casca do frontend em `frontend/src/App.tsx`, o cliente tipado em `frontend/src/api/client.ts` e os componentes `frontend/src/components/EvidenceBadge.tsx` (texto e ícone por classe) e `frontend/src/components/AsyncState.tsx` (carregando, erro, vazio e sem cobertura), com testes em `frontend/tests/components.test.tsx`
+- [X] T020 [P] Escrever `backend/tests/integration/test_app.py` para `/health` (banco e grafo, inclusive grafo fora do ar), registro de acesso e resposta 401 sem cabeçalho de usuário em modo de produção, e o validador de respostas contra o contrato em `backend/tests/contract.py`
+- [X] T021 Implementar `backend/mapatempo/api/__init__.py` com a aplicação, `/api/v1/health`, o middleware de `access_log`, a exigência do cabeçalho do oauth2-proxy em produção, os erros padronizados e a entrega do frontend compilado, e `backend/mapatempo/api/models.py` com `FactRef`, `Coverage`, `Metric` e paginação por cursor
+- [X] T022 [P] Criar a casca do frontend em `frontend/src/App.tsx`, o cliente tipado em `frontend/src/api/client.ts` e os componentes `frontend/src/components/EvidenceBadge.tsx` (texto e ícone por classe) e `frontend/src/components/AsyncState.tsx` (carregando, erro, vazio e sem cobertura), com testes em `frontend/tests/components.test.tsx`
 
 **Checkpoint**: `ingest ibge` carrega 645 municípios (cenário 1, sem população e PIB), `/health` responde e os testes passam.
 
@@ -81,24 +81,24 @@ description: "Tarefas de implementação do piloto São Paulo"
 
 ### Tests for User Story 1
 
-- [ ] T023 [P] [US1] Criar `backend/tests/fixtures/atlas/` com um XLSX reduzido a partir de linhas reais e escrever `backend/tests/integration/test_atlas.py` para: 56 mortes e R$ 600.000,00 / R$ 633.484,78 em `SP-F-3550704-13214-20230218`; zero sem linha de dano; fator zero com corrigido nulo; total sem partes virando `unspecified`; divergência de total; coluna ausente sem gravar fatos; protocolo removido preservado; repetição sem duplicar
-- [ ] T024 [P] [US1] Criar `backend/tests/fixtures/open_meteo/` e escrever `backend/tests/integration/test_open_meteo.py` para: dia local com limites em UTC, unidade inesperada, nulos finais, valor suspeito, incremental de 10 dias, fim da cota como `partial`, retomada do backfill e repetição sem duplicar
-- [ ] T025 [P] [US1] Escrever `backend/tests/integration/test_api_territories.py`, `backend/tests/integration/test_api_weather.py` e `backend/tests/integration/test_api_events.py`, validando contrato, filtros, paginação, período excedido (422), município inexistente (404), dias sem dado e período sem cobertura com contagem nula
+- [X] T023 [P] [US1] Criar `backend/tests/fixtures/atlas/` com um XLSX reduzido a partir de linhas reais e escrever `backend/tests/integration/test_atlas.py` para: 56 mortes e R$ 600.000,00 / R$ 633.484,78 em `SP-F-3550704-13214-20230218`; zero sem linha de dano; fator zero com corrigido nulo; total sem partes virando `unspecified`; divergência de total; coluna ausente sem gravar fatos; protocolo removido preservado; repetição sem duplicar
+- [X] T024 [P] [US1] Criar `backend/tests/fixtures/open_meteo/` e escrever `backend/tests/integration/test_open_meteo.py` para: dia local com limites em UTC, unidade inesperada, nulos finais, valor suspeito, incremental de 10 dias, fim da cota como `partial`, retomada do backfill e repetição sem duplicar
+- [X] T025 [P] [US1] Escrever `backend/tests/integration/test_api_territories.py`, `backend/tests/integration/test_api_weather.py` e `backend/tests/integration/test_api_events.py`, validando contrato, filtros, paginação, período excedido (422), município inexistente (404), dias sem dado e período sem cobertura com contagem nula
 
 ### Implementation for User Story 1
 
-- [ ] T026 [P] [US1] Implementar `backend/mapatempo/ingest/atlas.py` (R1): localizar o XLSX na página, ler valores originais, corrigidos e a data-base da planilha de correção, filtrar SP e mapear danos e prejuízos. Restrições em data-model.md: `disaster_record.external_id`, `disaster_record.registered_on`, `disaster_record.recognition_status`, `disaster_record.evidence_class`, `damage_record.external_id`, `damage_record.quantity`, `damage_record.amount_corrected`, `damage_record.evidence_class`, `economic_loss.external_id`, `economic_loss.sector`, `economic_loss.amount_nominal`, `economic_loss.amount_corrected`, `economic_loss.price_base`, `economic_loss.evidence_class`
-- [ ] T027 [P] [US1] Implementar `backend/mapatempo/ingest/open_meteo.py` (R2) com `era5_seamless`, lotes de municípios, cálculo conservador de chamadas ponderadas, limites por minuto, hora e dia, incremental e backfill retomável desde 01/01/2023. Restrições em data-model.md: `weather_observation.value`, `weather_observation.unit`, `weather_observation.local_date`, `weather_observation.model`, `weather_observation.evidence_class`, `weather_observation.quality_status`
-- [ ] T028 [P] [US1] Implementar `/territories` e `/territories/map` em `backend/mapatempo/api/territories.py`, com saída em EPSG:4326
-- [ ] T029 [P] [US1] Implementar `/weather/series` em `backend/mapatempo/api/weather.py`, com modelo, resolução e limitações da fonte
-- [ ] T030 [P] [US1] Implementar `/events` e `/events/{id}` em `backend/mapatempo/api/events.py`
-- [ ] T031 [US1] Implementar `/dashboard/summary` em `backend/mapatempo/api/summary.py`, com testes em `backend/tests/integration/test_api_summary.py` que provem que danos materiais e prejuízos nunca são somados e que ausência não vira zero
-- [ ] T032 [P] [US1] Implementar os filtros na URL em `frontend/src/filters.ts` e `frontend/src/components/FilterBar.tsx` (município, período e fenômeno), com testes em `frontend/tests/filters.test.ts`
-- [ ] T033 [P] [US1] Implementar `frontend/src/components/TerritoryMap.tsx` só com as malhas da API, sem tiles externos, com legenda, escala, fonte, data de atualização e seleção de município também por teclado via busca
-- [ ] T034 [P] [US1] Implementar `frontend/src/components/WeatherChart.tsx` com lacunas visíveis, unidade, modelo, resolução, rótulo "estimado" e aviso de subestimação de extremos
-- [ ] T035 [P] [US1] Implementar `frontend/src/components/MetricCard.tsx` e `frontend/src/components/EventTable.tsx` com período, unidade, cobertura, fonte e atualização
-- [ ] T036 [US1] Montar `frontend/src/pages/Dashboard.tsx` com T032 a T035 e testar em `frontend/tests/dashboard.test.tsx` que o fenômeno filtra mapa, métricas e tabela, mas não a série
-- [ ] T037 [US1] Implementar `frontend/src/pages/EventDetail.tsx` com reconhecimento, danos, prejuízos nominais e corrigidos com data-base, série na janela de −3 a +7 dias e "não informado", com testes em `frontend/tests/event-detail.test.tsx`
+- [X] T026 [P] [US1] Implementar `backend/mapatempo/ingest/atlas.py` (R1): localizar o XLSX na página, ler valores originais, corrigidos e a data-base da planilha de correção, filtrar SP e mapear danos e prejuízos. Restrições em data-model.md: `disaster_record.external_id`, `disaster_record.registered_on`, `disaster_record.recognition_status`, `disaster_record.evidence_class`, `damage_record.external_id`, `damage_record.quantity`, `damage_record.amount_corrected`, `damage_record.evidence_class`, `economic_loss.external_id`, `economic_loss.sector`, `economic_loss.amount_nominal`, `economic_loss.amount_corrected`, `economic_loss.price_base`, `economic_loss.evidence_class`
+- [X] T027 [P] [US1] Implementar `backend/mapatempo/ingest/open_meteo.py` (R2) com `era5_seamless`, lotes de municípios, cálculo conservador de chamadas ponderadas, limites por minuto, hora e dia, incremental e backfill retomável desde 01/01/2023. Restrições em data-model.md: `weather_observation.value`, `weather_observation.unit`, `weather_observation.local_date`, `weather_observation.model`, `weather_observation.evidence_class`, `weather_observation.quality_status`
+- [X] T028 [P] [US1] Implementar `/territories` e `/territories/map` em `backend/mapatempo/api/territories.py`, com saída em EPSG:4326
+- [X] T029 [P] [US1] Implementar `/weather/series` em `backend/mapatempo/api/weather.py`, com modelo, resolução e limitações da fonte
+- [X] T030 [P] [US1] Implementar `/events` e `/events/{id}` em `backend/mapatempo/api/events.py`
+- [X] T031 [US1] Implementar `/dashboard/summary` em `backend/mapatempo/api/summary.py`, com testes em `backend/tests/integration/test_api_summary.py` que provem que danos materiais e prejuízos nunca são somados e que ausência não vira zero
+- [X] T032 [P] [US1] Implementar os filtros na URL em `frontend/src/filters.ts` e `frontend/src/components/FilterBar.tsx` (município, período e fenômeno), com testes em `frontend/tests/filters.test.ts`
+- [X] T033 [P] [US1] Implementar `frontend/src/components/TerritoryMap.tsx` só com as malhas da API, sem tiles externos, com legenda, escala, fonte, data de atualização e seleção de município também por teclado via busca
+- [X] T034 [P] [US1] Implementar `frontend/src/components/WeatherChart.tsx` com lacunas visíveis, unidade, modelo, resolução, rótulo "estimado" e aviso de subestimação de extremos
+- [X] T035 [P] [US1] Implementar `frontend/src/components/MetricCard.tsx` e `frontend/src/components/EventTable.tsx` com período, unidade, cobertura, fonte e atualização
+- [X] T036 [US1] Montar `frontend/src/pages/Dashboard.tsx` com T032 a T035 e testar em `frontend/tests/dashboard.test.tsx` que o fenômeno filtra mapa, métricas e tabela, mas não a série
+- [X] T037 [US1] Implementar `frontend/src/pages/EventDetail.tsx` com reconhecimento, danos, prejuízos nominais e corrigidos com data-base, série na janela de −3 a +7 dias e "não informado", com testes em `frontend/tests/event-detail.test.tsx`
 - [ ] T038 [US1] Carregar Atlas e São Sebastião, validar os cenários 2, 3 e 4 de `specs/001-inteligencia-climatica-sp/quickstart.md` e, após T008, iniciar o backfill estadual
 
 **Checkpoint**: a história 1 funciona sozinha e pode ser demonstrada.
@@ -113,14 +113,14 @@ description: "Tarefas de implementação do piloto São Paulo"
 
 ### Tests for User Story 2
 
-- [ ] T039 [P] [US2] Escrever `backend/tests/integration/test_api_evidence.py` para os oito `fact_type` do contrato, campos não informados, ID inexistente, download com `attachment` e `nosniff`, conteúdo idêntico ao SHA-256 e arquivo ausente no disco sem expor o caminho
+- [X] T039 [P] [US2] Escrever `backend/tests/integration/test_api_evidence.py` para os oito `fact_type` do contrato, campos não informados, ID inexistente, download com `attachment` e `nosniff`, conteúdo idêntico ao SHA-256 e arquivo ausente no disco sem expor o caminho
 
 ### Implementation for User Story 2
 
-- [ ] T040 [US2] Implementar `/evidence/{fact_type}/{id}` e `/raw-records/{id}` em `backend/mapatempo/api/evidence.py`, com mapeamento fixo de tipo para tabela e transformações descritas por fonte. Restrições em data-model.md: `Colunas de proveniência.raw_record_id`, `Colunas de proveniência.raw_locator`, `raw_record.storage_path`
-- [ ] T041 [P] [US2] Implementar `frontend/src/components/ProvenancePanel.tsx`, com foco e fechamento por teclado, link de origem restrito a `http` e `https` e download do original, e testes em `frontend/tests/provenance.test.tsx`
-- [ ] T042 [US2] Ligar o painel a métricas, pontos da série, mapa, tabela, danos e prejuízos em `frontend/src/pages/Dashboard.tsx` e `frontend/src/pages/EventDetail.tsx`, informando quando a lista de fatos de uma métrica foi cortada
-- [ ] T043 [US2] Validar o cenário 5 de `specs/001-inteligencia-climatica-sp/quickstart.md` e o limite de 2 cliques de SC-002
+- [X] T040 [US2] Implementar `/evidence/{fact_type}/{id}` e `/raw-records/{id}` em `backend/mapatempo/api/evidence.py`, com mapeamento fixo de tipo para tabela e transformações descritas por fonte. Restrições em data-model.md: `Colunas de proveniência.raw_record_id`, `Colunas de proveniência.raw_locator`, `raw_record.storage_path`
+- [X] T041 [P] [US2] Implementar `frontend/src/components/ProvenancePanel.tsx`, com foco e fechamento por teclado, link de origem restrito a `http` e `https` e download do original, e testes em `frontend/tests/provenance.test.tsx`
+- [X] T042 [US2] Ligar o painel a métricas, pontos da série, mapa, tabela, danos e prejuízos em `frontend/src/pages/Dashboard.tsx` e `frontend/src/pages/EventDetail.tsx`, informando quando a lista de fatos de uma métrica foi cortada
+- [X] T043 [US2] Validar o cenário 5 de `specs/001-inteligencia-climatica-sp/quickstart.md` e o limite de 2 cliques de SC-002
 
 **Checkpoint**: histórias 1 e 2 formam a primeira entrega utilizável.
 
@@ -134,15 +134,15 @@ description: "Tarefas de implementação do piloto São Paulo"
 
 ### Tests for User Story 3
 
-- [ ] T044 [P] [US3] Criar `backend/tests/fixtures/sidra/` e escrever `backend/tests/integration/test_sidra.py` para os símbolos `-`, `...`, `..` e `X`, último ano com valores por variável, unidade, variável ausente e repetição sem duplicar
-- [ ] T045 [P] [US3] Escrever `backend/tests/integration/test_api_exposure.py` para contrato, anos diferentes, indisponível diferente de zero e município inexistente
+- [X] T044 [P] [US3] Criar `backend/tests/fixtures/sidra/` e escrever `backend/tests/integration/test_sidra.py` para os símbolos `-`, `...`, `..` e `X`, último ano com valores por variável, unidade, variável ausente e repetição sem duplicar
+- [X] T045 [P] [US3] Escrever `backend/tests/integration/test_api_exposure.py` para contrato, anos diferentes, indisponível diferente de zero e município inexistente
 
 ### Implementation for User Story 3
 
-- [ ] T046 [US3] Implementar `backend/mapatempo/ingest/sidra.py` com as tabelas 6579, 5938 e 5457 (R4), todas as culturas com produção em SP e consultas divididas se excederem o limite da API. Restrições em data-model.md: `municipal_indicator.value`, `municipal_indicator.value_status`, `municipal_indicator.evidence_class`, `agricultural_production.value_status`, `agricultural_production.evidence_class`, `crop.id`
-- [ ] T047 [US3] Implementar `/exposure/economy` e `/exposure/agriculture` em `backend/mapatempo/api/exposure.py`
-- [ ] T048 [US3] Implementar `frontend/src/components/ExposurePanel.tsx` com ano por indicador, aviso de anos diferentes, "não disponível" e proveniência, incluí-lo em `frontend/src/pages/Dashboard.tsx` e testar em `frontend/tests/exposure.test.tsx`
-- [ ] T049 [US3] Carregar o SIDRA e validar os cenários 1 e 7 de `specs/001-inteligencia-climatica-sp/quickstart.md`
+- [X] T046 [US3] Implementar `backend/mapatempo/ingest/sidra.py` com as tabelas 6579, 5938 e 5457 (R4), todas as culturas com produção em SP e consultas divididas se excederem o limite da API. Restrições em data-model.md: `municipal_indicator.value`, `municipal_indicator.value_status`, `municipal_indicator.evidence_class`, `agricultural_production.value_status`, `agricultural_production.evidence_class`, `crop.id`
+- [X] T047 [US3] Implementar `/exposure/economy` e `/exposure/agriculture` em `backend/mapatempo/api/exposure.py`
+- [X] T048 [US3] Implementar `frontend/src/components/ExposurePanel.tsx` com ano por indicador, aviso de anos diferentes, "não disponível" e proveniência, incluí-lo em `frontend/src/pages/Dashboard.tsx` e testar em `frontend/tests/exposure.test.tsx`
+- [X] T049 [US3] Carregar o SIDRA e validar os cenários 1 e 7 de `specs/001-inteligencia-climatica-sp/quickstart.md`
 
 **Checkpoint**: 645 municípios com população e PIB (SC-004).
 
@@ -156,17 +156,17 @@ description: "Tarefas de implementação do piloto São Paulo"
 
 ### Tests for User Story 4
 
-- [ ] T050 [P] [US4] Escrever `backend/tests/integration/test_graph.py`, com marcador `graph`, para os cinco invariantes de `contracts/graph.md`, um alerta de fixture que cruza a janela e outro fora dela
-- [ ] T051 [P] [US4] Escrever `backend/tests/integration/test_api_graph.py`, com driver substituído, para contrato, corte informado, limites, rótulo "possível associação", 404, timeout e grafo fora do ar (503)
+- [X] T050 [P] [US4] Escrever `backend/tests/integration/test_graph.py`, com marcador `graph`, para os cinco invariantes de `contracts/graph.md`, um alerta de fixture que cruza a janela e outro fora dela
+- [X] T051 [P] [US4] Escrever `backend/tests/integration/test_api_graph.py`, com driver substituído, para contrato, corte informado, limites, rótulo "possível associação", 404, timeout e grafo fora do ar (503)
 
 ### Implementation for User Story 4
 
-- [ ] T052 [US4] Criar em `backend/alembic/versions/0005_graph_views.py` as views de nós e arestas de `contracts/graph.md`, sem geometria, com IDs em texto e numéricos com precisão, e conceder a `puppygraph_ro` leitura apenas em `graph`. Restrição em data-model.md: `disaster_record.ended_on`; a janela da view não a substitui
-- [ ] T053 [US4] Criar `puppygraph/schema.json` no formato 1.x com os nove nós e as arestas de `contracts/graph.md`, e `backend/mapatempo/graph_schema.py`, que injeta a senha em memória e envia o schema por `POST /schema` de forma repetível
-- [ ] T054 [US4] Implementar `backend/mapatempo/graph.py` com driver único, timeout de 10 s e as consultas fixas, parametrizadas e limitadas, uma por ramo, sem aceitar Cypher do usuário
-- [ ] T055 [US4] Implementar `/graph/evidence-chain/{disaster_id}` e `/graph/neighborhood` em `backend/mapatempo/api/graph.py`
-- [ ] T056 [US4] Implementar `frontend/src/components/GraphView.tsx` com ECharts e uma lista equivalente acessível, e `frontend/src/pages/Graph.tsx` com janela ajustável, expansão de um salto, aviso de corte, proveniência e indisponibilidade, com testes em `frontend/tests/graph.test.tsx`
-- [ ] T057 [US4] Ligar `frontend/src/pages/EventDetail.tsx` à tela de grafo e validar os cenários 6 e 10 de `specs/001-inteligencia-climatica-sp/quickstart.md`
+- [X] T052 [US4] Criar em `backend/alembic/versions/0005_graph_views.py` as views de nós e arestas de `contracts/graph.md`, sem geometria, com IDs em texto e numéricos com precisão, e conceder a `puppygraph_ro` leitura apenas em `graph`. Restrição em data-model.md: `disaster_record.ended_on`; a janela da view não a substitui
+- [X] T053 [US4] Criar `puppygraph/schema.json` no formato 1.x com os nove nós e as arestas de `contracts/graph.md`, e `backend/mapatempo/graph_schema.py`, que injeta a senha em memória e envia o schema por `POST /schema` de forma repetível
+- [X] T054 [US4] Implementar `backend/mapatempo/graph.py` com driver único, timeout de 10 s e as consultas fixas, parametrizadas e limitadas, uma por ramo, sem aceitar Cypher do usuário
+- [X] T055 [US4] Implementar `/graph/evidence-chain/{disaster_id}` e `/graph/neighborhood` em `backend/mapatempo/api/graph_routes.py`
+- [X] T056 [US4] Implementar `frontend/src/components/GraphView.tsx` com ECharts e uma lista equivalente acessível, e `frontend/src/pages/Graph.tsx` com janela ajustável, expansão de um salto, aviso de corte, proveniência e indisponibilidade, com testes em `frontend/tests/graph.test.tsx`
+- [X] T057 [US4] Ligar `frontend/src/pages/EventDetail.tsx` à tela de grafo e validar os cenários 6 e 10 de `specs/001-inteligencia-climatica-sp/quickstart.md`
 
 **Checkpoint**: critérios 3 e 4 do MVP demonstrados.
 
@@ -180,16 +180,16 @@ description: "Tarefas de implementação do piloto São Paulo"
 
 ### Tests for User Story 5
 
-- [ ] T058 [P] [US5] Criar `backend/tests/fixtures/inmet/` com a resposta de T007 (ou um recorte montado a partir de R3, identificado como tal) e escrever `backend/tests/integration/test_inmet.py` para filtro de geocódigos `35`, conversão de fuso, polígono inválido, aviso que some da fonte e repetição sem duplicar
-- [ ] T059 [P] [US5] Escrever `backend/tests/integration/test_api_alerts.py` e `backend/tests/integration/test_api_sources.py` para contrato, sobreposição de vigência, "sem cobertura", atraso, último sucesso após falha e erro sem segredos
+- [X] T058 [P] [US5] Criar `backend/tests/fixtures/inmet/` com a resposta de T007 (ou um recorte montado a partir de R3, identificado como tal) e escrever `backend/tests/integration/test_inmet.py` para filtro de geocódigos `35`, conversão de fuso, polígono inválido, aviso que some da fonte e repetição sem duplicar
+- [X] T059 [P] [US5] Escrever `backend/tests/integration/test_api_alerts.py` e `backend/tests/integration/test_api_sources.py` para contrato, sobreposição de vigência, "sem cobertura", atraso, último sucesso após falha e erro sem segredos
 
 ### Implementation for User Story 5
 
-- [ ] T060 [P] [US5] Implementar `backend/mapatempo/ingest/inmet.py` (R3) e gravar `source.coverage_start` no primeiro sucesso, sem contornar bloqueios. Restrições em data-model.md: `weather_alert.external_id`, `weather_alert.valid_from`, `weather_alert.valid_to`, `weather_alert.geom`, `alert_territory.ibge_code`
-- [ ] T061 [P] [US5] Implementar `/alerts` em `backend/mapatempo/api/alerts.py`
-- [ ] T062 [P] [US5] Implementar `/data-sources/status` em `backend/mapatempo/api/sources.py`
-- [ ] T063 [US5] Implementar `frontend/src/components/AlertList.tsx`, incluí-lo em `frontend/src/pages/Dashboard.tsx` e `frontend/src/pages/EventDetail.tsx`, criar `frontend/src/pages/Sources.tsx` e testar em `frontend/tests/sources.test.tsx`
-- [ ] T064 [US5] Validar os cenários 8 e 11 de `specs/001-inteligencia-climatica-sp/quickstart.md`
+- [X] T060 [P] [US5] Implementar `backend/mapatempo/ingest/inmet.py` (R3) e gravar `source.coverage_start` no primeiro sucesso, sem contornar bloqueios. Restrições em data-model.md: `weather_alert.external_id`, `weather_alert.valid_from`, `weather_alert.valid_to`, `weather_alert.geom`, `alert_territory.ibge_code`
+- [X] T061 [P] [US5] Implementar `/alerts` em `backend/mapatempo/api/alerts.py`
+- [X] T062 [P] [US5] Implementar `/data-sources/status` em `backend/mapatempo/api/sources.py`
+- [X] T063 [US5] Implementar `frontend/src/components/AlertList.tsx`, incluí-lo em `frontend/src/pages/Dashboard.tsx` e `frontend/src/pages/EventDetail.tsx`, criar `frontend/src/pages/Sources.tsx` e testar em `frontend/tests/sources.test.tsx`
+- [X] T064 [US5] Validar os cenários 8 e 11 de `specs/001-inteligencia-climatica-sp/quickstart.md`
 
 **Checkpoint**: todas as histórias funcionam.
 
@@ -200,12 +200,27 @@ description: "Tarefas de implementação do piloto São Paulo"
 **Purpose**: produção e verificação final
 
 - [ ] T065 [P] Criar `infra/Caddyfile` e o perfil `prod` em `docker-compose.yml` com Caddy e oauth2-proxy, cujo cabeçalho de usuário substitui qualquer valor enviado pelo cliente, e verificar no servidor que só o Caddy publica portas e que acesso sem login é negado. Exige domínio e cliente OIDC do responsável
-- [ ] T066 [P] Criar `infra/crontab` com a agenda de `contracts/ingestion-cli.md` e `infra/maintenance.sh` com backup diário do banco e dos payloads e expurgo de acessos. Restrição em data-model.md: `access_log.at`
-- [ ] T067 Testar a restauração do backup em um ambiente vazio e documentar os passos em `README.md`, junto com instalação, operação e atribuição das fontes
-- [ ] T068 [P] Criar `backend/tests/performance/measure.py`, que gera 4,7 milhões de observações sintéticas em um banco separado e mede o p95 das rotas e das consultas de grafo, e corrigir índices ou consultas até cumprir SC-006
-- [ ] T069 [P] Revisar os textos de `frontend/src/` para garantir a ausência de linguagem causal (SC-007) e o uso por teclado e em telas estreitas
-- [ ] T070 Criar `.github/workflows/ci.yml` com lint, testes de backend com PostGIS, testes e compilação do frontend, sem os testes `graph`, que exigem mais memória
+- [X] T066 [P] Criar `infra/crontab` com a agenda de `contracts/ingestion-cli.md` e `infra/maintenance.sh` com backup diário do banco e dos payloads e expurgo de acessos. Restrição em data-model.md: `access_log.at`
+- [X] T067 Testar a restauração do backup em um ambiente vazio e documentar os passos em `README.md`, junto com instalação, operação e atribuição das fontes
+- [X] T068 [P] Criar `backend/tests/performance/measure.py`, que gera 4,7 milhões de observações sintéticas em um banco separado e mede o p95 das rotas e das consultas de grafo, e corrigir índices ou consultas até cumprir SC-006
+- [X] T069 [P] Revisar os textos de `frontend/src/` para garantir a ausência de linguagem causal (SC-007) e o uso por teclado e em telas estreitas
+- [X] T070 Criar `.github/workflows/ci.yml` com lint, testes de backend com PostGIS, testes e compilação do frontend, sem os testes `graph`, que exigem mais memória
 - [ ] T071 Executar todos os cenários de `specs/001-inteligencia-climatica-sp/quickstart.md`, inclusive repetição de cargas (SC-003), conciliação do Atlas (SC-005) e o tempo de um analista real (SC-001), e registrar os resultados no mesmo arquivo
+
+---
+
+## Phase 9: Carga pura (R11)
+
+**Purpose**: copiar os dados da fonte sem alteração e interpretar em SQL, para remodelar o grafo sem nova carga
+
+**Independent Test**: os fatos derivados de `raw` são iguais, campo a campo, aos gravados pelo conector anterior
+
+- [X] T072 Criar em `backend/alembic/versions/0006_atlas_raw.py` o schema `raw` do Atlas, o mapeamento `app.atlas_item` e as views materializadas. Restrições em data-model.md: `disaster_record.external_id`, `disaster_record.recognition_status`, `damage_record.quantity`, `damage_record.amount_corrected`, `economic_loss.amount_nominal`, `economic_loss.amount_corrected`
+- [X] T073 Reduzir `backend/mapatempo/ingest/atlas.py` à cópia das planilhas e cobrir em `backend/tests/integration/test_atlas.py` a fidelidade de `raw` e a mudança de regra sem recarga
+- [X] T074 Comparar os 15.300 registros derivados com os anteriores e registrar o resultado em `specs/001-inteligencia-climatica-sp/research.md`
+- [X] T075 Converter o Open-Meteo em `backend/mapatempo/ingest/open_meteo.py` e em uma nova migração, medindo com `backend/tests/performance/measure.py` a atualização com 4,7 milhões de linhas. Fazer antes de T038
+- [ ] T076 [P] Converter o SIDRA em `backend/mapatempo/ingest/sidra.py` e em uma nova migração, preservando em `raw` os símbolos `-`, `...`, `..` e `X` e todas as culturas
+- [ ] T077 [P] Converter o INMET em `backend/mapatempo/ingest/inmet.py` e em uma nova migração, preservando em `raw` os avisos de todo o país e os horários sem fuso
 
 ---
 
@@ -232,7 +247,6 @@ Setup → Foundational ─┬→ US1 ─┬→ US2
 |---|---|---|
 | T006 | máquina com 8 GB de RAM livres | US4 |
 | T007 | acesso ao servidor final | alertas reais de US5 |
-| T008 | decisão sobre a licença | backfill estadual em T038 |
 | T065 | domínio e provedor OIDC | entrada em produção |
 
 ### Within Each User Story

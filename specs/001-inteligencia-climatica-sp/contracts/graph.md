@@ -20,7 +20,7 @@ O arquivo implementado será `puppygraph/schema.json`, no formato 1.x. A senha d
 
 ## Arestas
 
-| Alias | Origem → destino | Propriedades |
+| Relação | Origem → destino | Propriedades |
 |---|---|---|
 | `CONTAINS` | Territory → Territory | |
 | `OBSERVED_IN` | WeatherObservation → Territory | |
@@ -28,11 +28,11 @@ O arquivo implementado será `puppygraph/schema.json`, no formato 1.x. A senha d
 | `OCCURRED_IN` | Disaster → Territory | |
 | `HAS_DAMAGE` | Disaster → Damage | |
 | `HAS_LOSS` | Disaster → EconomicLoss | |
-| `EXPOSED_TO` | EconomicActivity → Territory | `year`, `value_added`, `unit` |
-| `PRODUCES` | Territory → Crop | `year`, `harvested_area_ha`, `production`, `production_unit` |
+| `EXPOSED_TO` | EconomicActivity → Territory | `edge_id` (ID do fato), `year`, `value_added`, `unit` |
+| `PRODUCES` | Territory → Crop | `edge_id` (ID do fato), `year`, `harvested_area_ha`, `production`, `production_unit` |
 | `SUPPORTED_BY` | WeatherObservation, WeatherAlert, Disaster, Damage ou EconomicLoss → DataSource | `raw_record_id` |
 
-`SUPPORTED_BY` é implementada como cinco arestas, por exemplo `DISASTER_SUPPORTED_BY`, com o type alias comum. Se S1 mostrar que o alias não funciona em arestas, as consultas usam os cinco nomes.
+`SUPPORTED_BY` é implementada como cinco arestas: `OBSERVATION_SUPPORTED_BY`, `ALERT_SUPPORTED_BY`, `DISASTER_SUPPORTED_BY`, `DAMAGE_SUPPORTED_BY` e `LOSS_SUPPORTED_BY`. A API apresenta todas como `SUPPORTED_BY`. Um nome comum por type alias não funcionou em S1.
 
 Nenhuma aresta causal existe nesta feature.
 
@@ -45,11 +45,11 @@ As consultas são fixas no backend, parametrizadas e com `LIMIT`. O usuário nun
 ```cypher
 MATCH (d:Disaster)-[:OCCURRED_IN]->(t:Territory)
 WHERE t.ibge_code = $ibge_code
-  AND d.started_on >= $start AND d.started_on <= $end
+  AND d.started_on >= date($start) AND d.started_on <= date($end)
 OPTIONAL MATCH (d)-[:HAS_DAMAGE]->(damage:Damage)
-WITH d, collect(DISTINCT damage) AS damages
+WITH d, collect(DISTINCT properties(damage)) AS damages
 OPTIONAL MATCH (d)-[:HAS_LOSS]->(loss:EconomicLoss)
-RETURN d, damages, collect(DISTINCT loss) AS losses
+RETURN properties(d) AS disaster, damages, collect(DISTINCT properties(loss)) AS losses
 ORDER BY d.started_on DESC
 LIMIT $limit
 ```
@@ -62,7 +62,7 @@ A cadeia é montada por consultas curtas, uma por ramo, para evitar multiplicaç
 MATCH (d:Disaster)-[:OCCURRED_IN]->(t:Territory)<-[:ALERTS_FOR]-(a:WeatherAlert)
 WHERE d.disaster_id = $disaster_id
   AND a.valid_from < $window_end AND a.valid_to >= $window_start
-RETURN a, t
+RETURN properties(a) AS alert, properties(t) AS territory
 ORDER BY a.valid_from
 LIMIT $limit
 ```

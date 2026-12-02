@@ -36,19 +36,20 @@ Não restam itens NEEDS CLARIFICATION. Os riscos externos que só o ambiente rea
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-`.specify/memory/constitution.md` ainda é o modelo não preenchido, portanto **não há gates ratificados**. Como referência provisória, foram usados os princípios obrigatórios do §1 do documento de origem:
+Verificado contra a [constituição](../../.specify/memory/constitution.md) v1.0.0.
 
-| Princípio | Antes da pesquisa | Depois do design |
+| Princípio (constituição v1.0.0) | Antes da pesquisa | Depois do design |
 |---|---|---|
-| PuppyGraph só consulta | Passa | Passa: lê views, com usuário de leitura |
-| Dados originais e proveniência preservados | Passa | Passa: `raw_record` e `raw_locator` obrigatórios |
-| Fato, alerta, estimativa e dano reconhecido separados | Passa | Passa: `evidence_class`; a reanálise é `estimated` |
-| Sem causalidade por coincidência | Passa | Passa: sem arestas causais, rótulo fixo na API |
-| Métrica com período, unidade, cobertura, fonte e atualização | Passa | Passa: campos obrigatórios em `Metric` |
-| Ausência é "não informado" | Passa | Passa: `value_status`, e zeros do Atlas não geram fatos |
-| Código IBGE e CRS explícitos | Passa | Passa |
+| I. Proveniência obrigatória | Passa | Passa: `raw_record` e `raw_locator` obrigatórios; rota e painel de origem |
+| II. Separação das classes de evidência | Passa | Passa: `evidence_class`; a reanálise é `estimated` e os valores de dano são sempre `declared` |
+| III. Associação não é causalidade | Passa | Passa: sem arestas causais, rótulo fixo na API e na tela |
+| IV. Ausência não é zero | Passa | Passa: `value_status`, cobertura por fonte, e zeros do Atlas não geram fatos |
+| V. Métricas contextualizadas e comparáveis | Passa | Passa: campos obrigatórios em `Metric`; danos e prejuízos em métricas separadas |
+| VI. Ingestão idempotente e isolada | Passa | Passa: chaves naturais, watermark transacional e uma execução por fonte |
+| VII. Simplicidade e papéis definidos | Passa | Passa: PuppyGraph só consulta views; sem serviço de objetos nem orquestrador |
+| Segurança e privacidade | Passa | Passa com uma exceção justificada: TLS interno |
 
-O §12 pede TLS também nas conexões internas. O desvio está em [Complexity Tracking](#complexity-tracking).
+A constituição pede TLS também nas conexões internas, salvo justificativa. A exceção está em [Complexity Tracking](#complexity-tracking).
 
 ## Project Structure
 
@@ -79,6 +80,7 @@ backend/
 │   ├── config.py
 │   ├── db.py
 │   ├── graph.py             # driver e consultas Cypher fixas
+│   ├── migration_sql.py     # trechos comuns às migrações
 │   ├── graph_schema.py      # envia puppygraph/schema.json
 │   ├── api/                 # rotas, modelos e registro de acesso
 │   └── ingest/
@@ -104,6 +106,8 @@ infra/
 ├── Caddyfile
 ├── crontab
 └── maintenance.sh       # backup e expurgo do registro de acesso
+.github/workflows/ci.yml
+README.md
 docker-compose.yml
 docker-compose.override.yml  # só desenvolvimento: porta local e alvo dev
 .env.example
@@ -116,7 +120,7 @@ docker-compose.override.yml  # só desenvolvimento: porta local e alvo dev
 ### Fluxo
 
 ```text
-cron → CLI de ingestão → payload em disco → PostgreSQL/PostGIS (app)
+cron → CLI de ingestão → payload em disco → PostgreSQL/PostGIS (raw → app)
                                                    │
                               views graph.* ───────┤
                                     │              │
@@ -125,6 +129,10 @@ cron → CLI de ingestão → payload em disco → PostgreSQL/PostGIS (app)
                                            │
                      Caddy (TLS) → oauth2-proxy (OIDC) → navegador
 ```
+
+### Carga pura
+
+O Atlas e o Open-Meteo são copiados sem alteração para `raw`, e as regras são SQL sobre essa cópia (R11 em [research.md](research.md)). O SIDRA e o INMET ainda são transformados pelos conectores e devem seguir o mesmo caminho, na fase 9 de [tasks.md](tasks.md).
 
 ### Responsabilidades
 

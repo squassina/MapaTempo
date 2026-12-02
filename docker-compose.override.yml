@@ -1,0 +1,9 @@
+# Só desenvolvimento. Em produção, use: docker compose -f docker-compose.yml --profile prod up -d
+services:
+  api:
+    build: {target: dev}
+    environment:
+      REQUIRE_USER_HEADER: "0"
+    ports: ["127.0.0.1:8000:8000"]
+  tools:
+    build: {target: dev}

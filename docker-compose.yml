@@ -1,0 +1,127 @@
+name: mapatempo
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+    target: prod
+  restart: unless-stopped
+  volumes:
+    - raw:/data/raw
+  networks: [internal, egress]
+
+services:
+  db:
+    image: postgis/postgis:17-3.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mapatempo_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?defina DB_OWNER_PASSWORD em .env}
+      POSTGRES_DB: mapatempo
+    volumes:
+      - db:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U mapatempo_owner -d mapatempo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  puppygraph:
+    image: puppygraph/puppygraph:1.21.0
+    restart: unless-stopped
+    environment:
+      PUPPYGRAPH_USERNAME: puppygraph
+      PUPPYGRAPH_PASSWORD: ${PUPPYGRAPH_PASSWORD:?defina PUPPYGRAPH_PASSWORD em .env}
+      QUERY_TIMEOUT: 10s
+    mem_limit: ${PUPPYGRAPH_MEMORY:-8g}
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
+    networks: [internal]
+    healthcheck:
+      test: [CMD-SHELL, "bash -c '</dev/tcp/127.0.0.1/7687'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  api:
+    <<: *backend
+    environment:
+      DATABASE_URL: postgresql://app_rw:${DB_APP_PASSWORD:?defina DB_APP_PASSWORD em .env}@db:5432/mapatempo
+      PUPPYGRAPH_HOST: puppygraph
+      PUPPYGRAPH_PASSWORD: ${PUPPYGRAPH_PASSWORD}
+      RAW_DIR: /data/raw
+      REQUIRE_USER_HEADER: "1"
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # Migrações, carga do schema do grafo e testes. Só este serviço recebe a senha do dono do banco.
+  tools:
+    <<: *backend
+    restart: "no"
+    profiles: [tools]
+    environment:
+      DATABASE_URL: postgresql://app_rw:${DB_APP_PASSWORD}@db:5432/mapatempo
+      DATABASE_OWNER_URL: postgresql://mapatempo_owner:${DB_OWNER_PASSWORD}@db:5432/mapatempo
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DB_GRAPH_PASSWORD: ${DB_GRAPH_PASSWORD:?defina DB_GRAPH_PASSWORD em .env}
+      PUPPYGRAPH_HOST: puppygraph
+      PUPPYGRAPH_PASSWORD: ${PUPPYGRAPH_PASSWORD}
+      RAW_DIR: /data/raw
+    depends_on:
+      db: {condition: service_healthy}
+
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+    profiles: [prod]
+    restart: unless-stopped
+    environment:
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_PROVIDER: oidc
+      OAUTH2_PROXY_OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-}
+      OAUTH2_PROXY_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OAUTH2_PROXY_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH2_COOKIE_SECRET:-}
+      OAUTH2_PROXY_COOKIE_SECURE: "true"
+      OAUTH2_PROXY_COOKIE_SAMESITE: lax
+      OAUTH2_PROXY_CODE_CHALLENGE_METHOD: S256
+      OAUTH2_PROXY_EMAIL_DOMAINS: ${OAUTH2_EMAIL_DOMAIN:-}
+      OAUTH2_PROXY_REDIRECT_URL: https://${DOMAIN:-localhost}/oauth2/callback
+      OAUTH2_PROXY_REVERSE_PROXY: "true"
+      # Só o Caddy, na rede do Docker, pode informar X-Forwarded-*.
+      OAUTH2_PROXY_TRUSTED_PROXY_IPS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      OAUTH2_PROXY_UPSTREAMS: http://api:8000/
+      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [edge, internal]
+
+  # Único serviço que publica portas em produção.
+  caddy:
+    image: caddy:2.11.9-alpine
+    profiles: [prod]
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [oauth2-proxy]
+    networks: [edge]
+
+networks:
+  internal:
+    internal: true
+  egress:
+  edge:
+
+volumes:
+  db:
+  raw:
+  caddy:

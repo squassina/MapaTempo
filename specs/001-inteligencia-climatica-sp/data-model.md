@@ -1,6 +1,6 @@
 # Data Model
 
-PostgreSQL com PostGIS. Schema `app` para os dados e `graph` para as views do PuppyGraph. Instantes em `timestamptz` UTC. Decisões citadas como R*n* estão em [research.md](research.md).
+PostgreSQL com PostGIS. Schema `raw` para dados da fonte sem alteração, `app` para os dados interpretados e `graph` para as views do PuppyGraph. Instantes em `timestamptz` UTC. Decisões citadas como R*n* estão em [research.md](research.md).
 
 ## Tipos comuns
 
@@ -28,7 +28,7 @@ A URL de origem vem de `raw_record.url`.
 ## Ingestão
 
 ### source
-`id` (PK: `open_meteo`, `ibge`, `sidra`, `atlas`, `inmet`), `name`, `kind`, `url`, `license`, `attribution`, `limitations`, `expected_interval`, `coverage_start`.
+`id` (PK: `open_meteo`, `ibge`, `sidra`, `atlas`, `inmet`), `name`, `kind`, `url`, `license`, `attribution`, `limitations`, `expected_interval`, `coverage_start`, `coverage_end`.
 
 ### ingestion_run
 `id`, `source_id`, `mode` (`incremental`, `backfill`), `requested_from`, `requested_to`, `started_at`, `finished_at`, `status`, `rows_read`, `rows_upserted`, `rows_rejected`, `watermark` (jsonb), `error`.
@@ -58,14 +58,24 @@ Uma linha por resposta ou arquivo. Payloads idênticos compartilham o arquivo em
 
 ## Meteorologia e alertas
 
+### raw.open_meteo_daily
+`raw_record_id`, `location_index`, `ibge_code` e `requested_on` (dados do pedido), `is_list`, `body` (jsonb). PK (`raw_record_id`, `location_index`).
+
+Uma linha por município e bloco de até 14 dias, com o trecho da resposta sem alteração. Toda coleta é mantida, inclusive a dos mesmos dias. O conector só confere se a resposta corresponde ao pedido: locais, datas, variáveis e unidades.
+
+### weather_variable
+`name` (PK), `position`, `unit`, `resolution_km`, `min_value`, `max_value`. Define as variáveis pedidas, as unidades aceitas e os limites plausíveis.
+
 ### weather_observation (P)
 `ibge_code`, `variable`, `value` (double), `value_status`, `unit`, `valid_from`, `valid_to`, `local_date`, `model`, `grid_lat`, `grid_lon`, `resolution_km`.
 
-- Chave natural: (`source_id`, `ibge_code`, `variable`, `local_date`, `model`).
+Derivada de `raw.open_meteo_daily` pela view `app.open_meteo_value`. É uma tabela, e não uma view materializada, para que cada lote atualize só os seus dias: a função `app.load_weather` é a única que grava nela. Para aplicar uma regra nova ao que já foi coletado, o dono do banco executa `SELECT app.rebuild_weather()`, que refaz a tabela inteira a partir de `raw`.
+
+- Chave natural: (`source_id`, `ibge_code`, `variable`, `local_date`, `model`). O `id` é derivado dela. Vale a coleta mais recente.
 - `evidence_class = estimated` para reanálise.
 - Unidades: mm, °C e km/h. A resposta é rejeitada se a fonte declarar outra unidade.
-- Limites físicos: chuva ≥ 0, temperatura entre −30 e 60, vento entre 0 e 400. Fora deles, a linha é mantida como `suspect`.
-- Dias nulos no fim da série ainda não foram publicados: não são gravados e não avançam o watermark.
+- Limites físicos, em `weather_variable`: chuva de 0 a 2.000 mm, temperatura de −30 a 60 °C e vento de 0 a 400 km/h. Fora deles, a linha é mantida como `suspect`, e `app.open_meteo_issue` gera um `warning`.
+- Nulos no fim da série, nos 10 dias anteriores ao pedido, ainda não foram publicados: não são gravados. Os demais nulos são `not_available`.
 - Índice (`ibge_code`, `variable`, `local_date`). Estimativa: 4,7 milhões de linhas para 4 anos.
 
 ### weather_alert (P)
@@ -78,7 +88,33 @@ Uma linha por resposta ou arquivo. Payloads idênticos compartilham o arquivo em
 ### alert_territory
 PK (`alert_id`, `ibge_code`). Preenchida pelos `geocodes` da fonte, não por interseção espacial.
 
+## Atlas: dados puros
+
+Schema `raw`. Os nomes das colunas e os valores são os da planilha, em texto, inclusive zeros, totais e vazios, para o Brasil inteiro. Nada é alterado depois da carga, e cada versão publicada acrescenta linhas.
+
+- `raw.atlas_release`: `raw_record_id` (PK), `sha256` (único: o mesmo arquivo não entra duas vezes), `column_letters` (letra de cada coluna).
+- `raw.atlas_original` e `raw.atlas_corrected`: `raw_record_id`, `row_number` e as 70 colunas da fonte. PK (`raw_record_id`, `row_number`); único (`raw_record_id`, `Protocolo_S2iD`).
+- `raw.atlas_correction`: `raw_record_id`, `row_number` e as colunas `A` a `E` da planilha de fatores.
+
+Uma coluna ausente impede a carga. Uma coluna nova gera `warning` e não é copiada, mas continua no arquivo original.
+
+## Atlas: interpretação
+
+As regras são SQL, na migração `0006_atlas_raw.py`.
+
+| Objeto | Papel |
+|---|---|
+| `app.atlas_item` | Tabela de mapeamento: qual coluna vira dano ou prejuízo, com categoria, item, medida, unidade e total |
+| `app.atlas_factor` | Fator de correção por ano do evento e data-base |
+| `app.atlas_sp_row`, `app.atlas_source_row` | Filtro de São Paulo, validade e versão utilizável mais recente de cada protocolo |
+| `app.atlas_value` | Uma linha por desastre e coluna mapeada |
+| `app.atlas_issue` | Problemas de qualidade, copiados para `data_quality_issue` a cada carga |
+
+Para mudar uma regra, altere `app.atlas_item` ou a view em uma nova migração e execute `REFRESH MATERIALIZED VIEW` em `disaster_record`, `damage_record` e `economic_loss`, nesta ordem. Não é preciso recarregar o Atlas.
+
 ## Desastres e impactos
+
+As três são **views materializadas** derivadas do Atlas, com as colunas de proveniência, exceto `created_at` e `updated_at`.
 
 ### disaster_record (P)
 `ibge_code`, `cobrade`, `typology`, `disaster_group`, `started_on` (date), `registered_on` (date), `ended_on` (date, nulo no Atlas), `recognition_status` (`registered`, `recognized`), `human_description`, `material_description`, `environmental_description`, `public_loss_description`, `private_loss_description`.
@@ -86,7 +122,7 @@ PK (`alert_id`, `ibge_code`). Preenchida pelos `geocodes` da fonte, não por int
 - Chave natural: (`source_id`, `external_id`), com `external_id` igual a `Protocolo_S2iD`.
 - `evidence_class`: `Reconhecido` → `recognized` e `Registro` → `declared`.
 - `registered_on >= started_on`; caso contrário, `warning`.
-- Um protocolo ausente em uma versão nova gera `warning` e não é apagado.
+- Um protocolo ausente em uma versão nova, ou inválido nela, mantém a última versão utilizável e gera um problema de qualidade.
 
 ### damage_record (P)
 `disaster_id`, `category` (`human`, `material`, `environmental`), `item`, `measure` (`count`, `amount`, `text`), `quantity` (numeric(18,2)), `unit`, `text_value`, `amount_corrected` (numeric(18,2)), `price_base` (date).

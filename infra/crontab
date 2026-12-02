@@ -1,0 +1,10 @@
+# Instalar no crontab do usuário que opera o servidor, ajustando APP e os horários (hora local do servidor).
+APP=/opt/mapatempo
+INGEST="docker compose -f docker-compose.yml run --rm -T api python -m mapatempo.ingest"
+
+5 * * * *    cd $APP && $INGEST inmet      >> /var/log/mapatempo.log 2>&1
+30 4 * * *   cd $APP && $INGEST open_meteo >> /var/log/mapatempo.log 2>&1
+0 5 * * 1    cd $APP && $INGEST atlas      >> /var/log/mapatempo.log 2>&1
+0 6 2 * *    cd $APP && $INGEST sidra      >> /var/log/mapatempo.log 2>&1
+0 7 1 1,7 *  cd $APP && $INGEST ibge       >> /var/log/mapatempo.log 2>&1
+0 3 * * *    cd $APP && infra/maintenance.sh /var/backups/mapatempo >> /var/log/mapatempo.log 2>&1

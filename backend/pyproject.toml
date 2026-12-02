@@ -1,0 +1,50 @@
+[project]
+name = "mapatempo"
+version = "0.1.0"
+description = "Ingestão e API do MapaTempo"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
+    "neo4j>=6.4.1",
+    "openpyxl>=3.1.5",
+    "psycopg[binary,pool]>=3.3.9",
+    "uvicorn>=0.55.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mapatempo"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not graph' --import-mode=importlib"
+pythonpath = ["."]
+markers = ["graph: exige o PuppyGraph em execução"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+# S608: o SQL montado usa só identificadores fixos; valores vão sempre como parâmetros.
+ignore = ["S608"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.26.0",
+    "pytest>=9.2.0",
+    "pyyaml>=6.0.4",
+    "ruff>=0.17.6",
+]

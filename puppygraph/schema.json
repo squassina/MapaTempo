@@ -1,0 +1,1279 @@
+{
+  "catalog": [
+    {
+      "name": "mapatempo",
+      "type": "postgresql",
+      "jdbc": {
+        "username": "puppygraph_ro",
+        "password": "${DB_GRAPH_PASSWORD}",
+        "jdbcUri": "jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}"
+      }
+    }
+  ],
+  "node": [
+    {
+      "label": "Territory",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "territory",
+          "mappedField": [
+            {
+              "sourceFieldName": "ibge_code",
+              "targetFieldName": "ibge_code"
+            },
+            {
+              "sourceFieldName": "name",
+              "targetFieldName": "name"
+            },
+            {
+              "sourceFieldName": "territory_type",
+              "targetFieldName": "territory_type"
+            },
+            {
+              "sourceFieldName": "lat",
+              "targetFieldName": "lat"
+            },
+            {
+              "sourceFieldName": "lon",
+              "targetFieldName": "lon"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "ibge_code",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "ibge_code",
+          "type": "STRING"
+        },
+        {
+          "name": "name",
+          "type": "STRING"
+        },
+        {
+          "name": "territory_type",
+          "type": "STRING"
+        },
+        {
+          "name": "lat",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "lon",
+          "type": "DOUBLE"
+        }
+      ]
+    },
+    {
+      "label": "WeatherObservation",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "weather_observation",
+          "mappedField": [
+            {
+              "sourceFieldName": "observation_id",
+              "targetFieldName": "observation_id"
+            },
+            {
+              "sourceFieldName": "variable",
+              "targetFieldName": "variable"
+            },
+            {
+              "sourceFieldName": "value",
+              "targetFieldName": "value"
+            },
+            {
+              "sourceFieldName": "unit",
+              "targetFieldName": "unit"
+            },
+            {
+              "sourceFieldName": "local_date",
+              "targetFieldName": "local_date"
+            },
+            {
+              "sourceFieldName": "model",
+              "targetFieldName": "model"
+            },
+            {
+              "sourceFieldName": "evidence_class",
+              "targetFieldName": "evidence_class"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "observation_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "observation_id",
+          "type": "STRING"
+        },
+        {
+          "name": "variable",
+          "type": "STRING"
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "unit",
+          "type": "STRING"
+        },
+        {
+          "name": "local_date",
+          "type": "DATE"
+        },
+        {
+          "name": "model",
+          "type": "STRING"
+        },
+        {
+          "name": "evidence_class",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "WeatherAlert",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "weather_alert",
+          "mappedField": [
+            {
+              "sourceFieldName": "alert_id",
+              "targetFieldName": "alert_id"
+            },
+            {
+              "sourceFieldName": "event",
+              "targetFieldName": "event"
+            },
+            {
+              "sourceFieldName": "severity",
+              "targetFieldName": "severity"
+            },
+            {
+              "sourceFieldName": "valid_from",
+              "targetFieldName": "valid_from"
+            },
+            {
+              "sourceFieldName": "valid_to",
+              "targetFieldName": "valid_to"
+            },
+            {
+              "sourceFieldName": "evidence_class",
+              "targetFieldName": "evidence_class"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "alert_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "alert_id",
+          "type": "STRING"
+        },
+        {
+          "name": "event",
+          "type": "STRING"
+        },
+        {
+          "name": "severity",
+          "type": "STRING"
+        },
+        {
+          "name": "valid_from",
+          "type": "DATETIME"
+        },
+        {
+          "name": "valid_to",
+          "type": "DATETIME"
+        },
+        {
+          "name": "evidence_class",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "Disaster",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "disaster",
+          "mappedField": [
+            {
+              "sourceFieldName": "disaster_id",
+              "targetFieldName": "disaster_id"
+            },
+            {
+              "sourceFieldName": "protocol",
+              "targetFieldName": "protocol"
+            },
+            {
+              "sourceFieldName": "cobrade",
+              "targetFieldName": "cobrade"
+            },
+            {
+              "sourceFieldName": "typology",
+              "targetFieldName": "typology"
+            },
+            {
+              "sourceFieldName": "started_on",
+              "targetFieldName": "started_on"
+            },
+            {
+              "sourceFieldName": "window_start",
+              "targetFieldName": "window_start"
+            },
+            {
+              "sourceFieldName": "window_end",
+              "targetFieldName": "window_end"
+            },
+            {
+              "sourceFieldName": "recognition_status",
+              "targetFieldName": "recognition_status"
+            },
+            {
+              "sourceFieldName": "evidence_class",
+              "targetFieldName": "evidence_class"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "disaster_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "disaster_id",
+          "type": "STRING"
+        },
+        {
+          "name": "protocol",
+          "type": "STRING"
+        },
+        {
+          "name": "cobrade",
+          "type": "STRING"
+        },
+        {
+          "name": "typology",
+          "type": "STRING"
+        },
+        {
+          "name": "started_on",
+          "type": "DATE"
+        },
+        {
+          "name": "window_start",
+          "type": "DATE"
+        },
+        {
+          "name": "window_end",
+          "type": "DATE"
+        },
+        {
+          "name": "recognition_status",
+          "type": "STRING"
+        },
+        {
+          "name": "evidence_class",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "Damage",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "damage",
+          "mappedField": [
+            {
+              "sourceFieldName": "damage_id",
+              "targetFieldName": "damage_id"
+            },
+            {
+              "sourceFieldName": "category",
+              "targetFieldName": "category"
+            },
+            {
+              "sourceFieldName": "item",
+              "targetFieldName": "item"
+            },
+            {
+              "sourceFieldName": "measure",
+              "targetFieldName": "measure"
+            },
+            {
+              "sourceFieldName": "quantity",
+              "targetFieldName": "quantity"
+            },
+            {
+              "sourceFieldName": "unit",
+              "targetFieldName": "unit"
+            },
+            {
+              "sourceFieldName": "text_value",
+              "targetFieldName": "text_value"
+            },
+            {
+              "sourceFieldName": "evidence_class",
+              "targetFieldName": "evidence_class"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "damage_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "damage_id",
+          "type": "STRING"
+        },
+        {
+          "name": "category",
+          "type": "STRING"
+        },
+        {
+          "name": "item",
+          "type": "STRING"
+        },
+        {
+          "name": "measure",
+          "type": "STRING"
+        },
+        {
+          "name": "quantity",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "unit",
+          "type": "STRING"
+        },
+        {
+          "name": "text_value",
+          "type": "STRING"
+        },
+        {
+          "name": "evidence_class",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "EconomicLoss",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "economic_loss",
+          "mappedField": [
+            {
+              "sourceFieldName": "loss_id",
+              "targetFieldName": "loss_id"
+            },
+            {
+              "sourceFieldName": "sector",
+              "targetFieldName": "sector"
+            },
+            {
+              "sourceFieldName": "loss_type",
+              "targetFieldName": "loss_type"
+            },
+            {
+              "sourceFieldName": "amount_nominal",
+              "targetFieldName": "amount_nominal"
+            },
+            {
+              "sourceFieldName": "amount_corrected",
+              "targetFieldName": "amount_corrected"
+            },
+            {
+              "sourceFieldName": "price_base",
+              "targetFieldName": "price_base"
+            },
+            {
+              "sourceFieldName": "evidence_class",
+              "targetFieldName": "evidence_class"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "loss_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "loss_id",
+          "type": "STRING"
+        },
+        {
+          "name": "sector",
+          "type": "STRING"
+        },
+        {
+          "name": "loss_type",
+          "type": "STRING"
+        },
+        {
+          "name": "amount_nominal",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "amount_corrected",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "price_base",
+          "type": "DATE"
+        },
+        {
+          "name": "evidence_class",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "EconomicActivity",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "economic_activity",
+          "mappedField": [
+            {
+              "sourceFieldName": "activity_id",
+              "targetFieldName": "activity_id"
+            },
+            {
+              "sourceFieldName": "name",
+              "targetFieldName": "name"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "activity_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "activity_id",
+          "type": "STRING"
+        },
+        {
+          "name": "name",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "Crop",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "crop",
+          "mappedField": [
+            {
+              "sourceFieldName": "crop_id",
+              "targetFieldName": "crop_id"
+            },
+            {
+              "sourceFieldName": "name",
+              "targetFieldName": "name"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "crop_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "crop_id",
+          "type": "STRING"
+        },
+        {
+          "name": "name",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "DataSource",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "data_source",
+          "mappedField": [
+            {
+              "sourceFieldName": "source_id",
+              "targetFieldName": "source_id"
+            },
+            {
+              "sourceFieldName": "name",
+              "targetFieldName": "name"
+            },
+            {
+              "sourceFieldName": "url",
+              "targetFieldName": "url"
+            },
+            {
+              "sourceFieldName": "license",
+              "targetFieldName": "license"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "source_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "source_id",
+          "type": "STRING"
+        },
+        {
+          "name": "name",
+          "type": "STRING"
+        },
+        {
+          "name": "url",
+          "type": "STRING"
+        },
+        {
+          "name": "license",
+          "type": "STRING"
+        }
+      ]
+    }
+  ],
+  "edge": [
+    {
+      "label": "CONTAINS",
+      "fromNodeLabel": "Territory",
+      "toNodeLabel": "Territory",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "contains",
+          "mappedField": [
+            {
+              "sourceFieldName": "edge_id",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": "parent_code",
+              "targetFieldName": "parent_code"
+            },
+            {
+              "sourceFieldName": "ibge_code",
+              "targetFieldName": "ibge_code"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "parent_code",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "ibge_code",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "OBSERVED_IN",
+      "fromNodeLabel": "WeatherObservation",
+      "toNodeLabel": "Territory",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "weather_observation",
+          "mappedField": [
+            {
+              "sourceFieldName": "observation_id",
+              "targetFieldName": "observation_id"
+            },
+            {
+              "sourceFieldName": "ibge_code",
+              "targetFieldName": "ibge_code"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "observation_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "observation_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "ibge_code",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "ALERTS_FOR",
+      "fromNodeLabel": "WeatherAlert",
+      "toNodeLabel": "Territory",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "alert_territory",
+          "mappedField": [
+            {
+              "sourceFieldName": "edge_id",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": "alert_id",
+              "targetFieldName": "alert_id"
+            },
+            {
+              "sourceFieldName": "ibge_code",
+              "targetFieldName": "ibge_code"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "alert_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "ibge_code",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "OCCURRED_IN",
+      "fromNodeLabel": "Disaster",
+      "toNodeLabel": "Territory",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "disaster",
+          "mappedField": [
+            {
+              "sourceFieldName": "disaster_id",
+              "targetFieldName": "disaster_id"
+            },
+            {
+              "sourceFieldName": "ibge_code",
+              "targetFieldName": "ibge_code"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "disaster_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "disaster_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "ibge_code",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "HAS_DAMAGE",
+      "fromNodeLabel": "Disaster",
+      "toNodeLabel": "Damage",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "damage",
+          "mappedField": [
+            {
+              "sourceFieldName": "damage_id",
+              "targetFieldName": "damage_id"
+            },
+            {
+              "sourceFieldName": "disaster_id",
+              "targetFieldName": "disaster_id"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "damage_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "disaster_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "damage_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "HAS_LOSS",
+      "fromNodeLabel": "Disaster",
+      "toNodeLabel": "EconomicLoss",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "economic_loss",
+          "mappedField": [
+            {
+              "sourceFieldName": "loss_id",
+              "targetFieldName": "loss_id"
+            },
+            {
+              "sourceFieldName": "disaster_id",
+              "targetFieldName": "disaster_id"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "loss_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "disaster_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "loss_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "EXPOSED_TO",
+      "fromNodeLabel": "EconomicActivity",
+      "toNodeLabel": "Territory",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "exposed_to",
+          "mappedField": [
+            {
+              "sourceFieldName": "edge_id",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": "activity_id",
+              "targetFieldName": "activity_id"
+            },
+            {
+              "sourceFieldName": "ibge_code",
+              "targetFieldName": "ibge_code"
+            },
+            {
+              "sourceFieldName": "year",
+              "targetFieldName": "year"
+            },
+            {
+              "sourceFieldName": "value_added",
+              "targetFieldName": "value_added"
+            },
+            {
+              "sourceFieldName": "unit",
+              "targetFieldName": "unit"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "activity_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "ibge_code",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        },
+        {
+          "name": "year",
+          "type": "INT"
+        },
+        {
+          "name": "value_added",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "unit",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "PRODUCES",
+      "fromNodeLabel": "Territory",
+      "toNodeLabel": "Crop",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "produces",
+          "mappedField": [
+            {
+              "sourceFieldName": "edge_id",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": "ibge_code",
+              "targetFieldName": "ibge_code"
+            },
+            {
+              "sourceFieldName": "crop_id",
+              "targetFieldName": "crop_id"
+            },
+            {
+              "sourceFieldName": "year",
+              "targetFieldName": "year"
+            },
+            {
+              "sourceFieldName": "harvested_area_ha",
+              "targetFieldName": "harvested_area_ha"
+            },
+            {
+              "sourceFieldName": "production",
+              "targetFieldName": "production"
+            },
+            {
+              "sourceFieldName": "production_unit",
+              "targetFieldName": "production_unit"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "ibge_code",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "crop_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        },
+        {
+          "name": "year",
+          "type": "INT"
+        },
+        {
+          "name": "harvested_area_ha",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "production",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "production_unit",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "OBSERVATION_SUPPORTED_BY",
+      "fromNodeLabel": "WeatherObservation",
+      "toNodeLabel": "DataSource",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "weather_observation",
+          "mappedField": [
+            {
+              "sourceFieldName": "observation_id",
+              "targetFieldName": "observation_id"
+            },
+            {
+              "sourceFieldName": "source_id",
+              "targetFieldName": "source_id"
+            },
+            {
+              "sourceFieldName": "raw_record_id",
+              "targetFieldName": "raw_record_id"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "observation_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "observation_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "source_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "raw_record_id",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "ALERT_SUPPORTED_BY",
+      "fromNodeLabel": "WeatherAlert",
+      "toNodeLabel": "DataSource",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "weather_alert",
+          "mappedField": [
+            {
+              "sourceFieldName": "alert_id",
+              "targetFieldName": "alert_id"
+            },
+            {
+              "sourceFieldName": "source_id",
+              "targetFieldName": "source_id"
+            },
+            {
+              "sourceFieldName": "raw_record_id",
+              "targetFieldName": "raw_record_id"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "alert_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "alert_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "source_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "raw_record_id",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "DISASTER_SUPPORTED_BY",
+      "fromNodeLabel": "Disaster",
+      "toNodeLabel": "DataSource",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "disaster",
+          "mappedField": [
+            {
+              "sourceFieldName": "disaster_id",
+              "targetFieldName": "disaster_id"
+            },
+            {
+              "sourceFieldName": "source_id",
+              "targetFieldName": "source_id"
+            },
+            {
+              "sourceFieldName": "raw_record_id",
+              "targetFieldName": "raw_record_id"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "disaster_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "disaster_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "source_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "raw_record_id",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "DAMAGE_SUPPORTED_BY",
+      "fromNodeLabel": "Damage",
+      "toNodeLabel": "DataSource",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "damage",
+          "mappedField": [
+            {
+              "sourceFieldName": "damage_id",
+              "targetFieldName": "damage_id"
+            },
+            {
+              "sourceFieldName": "source_id",
+              "targetFieldName": "source_id"
+            },
+            {
+              "sourceFieldName": "raw_record_id",
+              "targetFieldName": "raw_record_id"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "damage_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "damage_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "source_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "raw_record_id",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "LOSS_SUPPORTED_BY",
+      "fromNodeLabel": "EconomicLoss",
+      "toNodeLabel": "DataSource",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "mapatempo",
+          "schema": "graph",
+          "table": "economic_loss",
+          "mappedField": [
+            {
+              "sourceFieldName": "loss_id",
+              "targetFieldName": "loss_id"
+            },
+            {
+              "sourceFieldName": "source_id",
+              "targetFieldName": "source_id"
+            },
+            {
+              "sourceFieldName": "raw_record_id",
+              "targetFieldName": "raw_record_id"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "loss_id",
+          "type": "STRING"
+        }
+      ],
+      "fromKey": [
+        {
+          "name": "loss_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "source_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "raw_record_id",
+          "type": "STRING"
+        }
+      ]
+    }
+  ]
+}

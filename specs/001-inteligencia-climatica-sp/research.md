@@ -9,7 +9,8 @@
 - **Armadilhas verificadas**:
   - Não há data de término. `Data_Evento` é o início e `Data_Registro` é o registro.
   - Células numéricas sem informação vêm como `0`. Em São Paulo, 529 registros têm todos os totais zerados. Zero não prova ausência de dano.
-  - A página diz que a correção é para dezembro de 2022, mas a planilha `Cálculo Correção` diz **dezembro de 2024**. Vale a planilha, lida a cada versão.
+  - A data-base da correção é **dezembro de 2025**, embora a página diga dezembro de 2022 e o cabeçalho da planilha `Cálculo Correção` diga dezembro de 2024. Os fatores mostram a base real: valem 1 em 12/2025 e 0,988 em 12/2024, e os valores corrigidos de SP usam exatamente esses fatores. O conector deriva a base da linha com fator 1 e registra um `warning` quando o cabeçalho diverge.
+  - O fator usado é o do ano de `Data_Evento`, não o de `Data_Registro`.
   - O fator de correção é `0` de 1991 a 1994. Nesses anos, o valor corrigido é nulo.
   - O mesmo montante pode aparecer em `DM_*` e `PEPL_*` (São Sebastião, 19/08/2023: R$ 31.674.239,13 em ensino nos dois grupos). Os grupos não podem ser somados.
   - O CSV é `cp1252` com separador `;`, o que importa se ele for usado como conferência.
@@ -19,9 +20,9 @@
 
 - **Decision**: usar `archive-api.open-meteo.com` com `models=era5_seamless`, dados diários e `timezone=America/Sao_Paulo`. O ponto de consulta é `ST_PointOnSurface` de cada município. Variáveis: `precipitation_sum`, `temperature_2m_max`, `temperature_2m_min`, `wind_speed_10m_max` e `wind_gusts_10m_max`.
 - **Rationale**: verificado. O `best_match` escolhe o modelo por conta própria e pode misturar modelos na série. O `era5_land` isolado retornou precipitação nula nesse ponto. O dia local coincide com a data do Atlas. Os limites do dia são gravados em UTC.
-- **Limitação crítica**: em São Sebastião, nos dias 18 e 19/02/2023, o `era5_seamless` soma 183 mm e o `best_match` soma 81 mm. O Cemaden registrou [626 mm em 24 horas](https://global-flood.emergency.copernicus.eu/news/131-glofas-bulletin-article-march-2023/). A reanálise é classificada como `estimated`, nunca `observed`, e a tela exibe o aviso. Estações devem ser a próxima fonte adicionada.
+- **Limitação crítica**: em São Sebastião, nos dias 18 e 19/02/2023, o `era5_seamless` soma 183 mm em um ponto da costa e 271 mm no ponto de consulta do município, e o `best_match` soma 81 mm na costa. O Cemaden registrou [626 mm em 24 horas](https://global-flood.emergency.copernicus.eu/news/131-glofas-bulletin-article-march-2023/). A reanálise é classificada como `estimated`, nunca `observed`, e a tela exibe o aviso. Estações devem ser a próxima fonte adicionada.
 - **Cota**: o [plano gratuito](https://open-meteo.com/en/pricing) permite 600 chamadas por minuto, 5.000 por hora e 10.000 por dia, e cobra fração por período acima de 14 dias. A estimativa é de 17 a 25 mil chamadas por ano de dados para 645 municípios. A carga desde 2023 leva de 9 a 13 dias com orçamento de 8.000 por dia.
-- **Licença**: o plano gratuito é só para uso **não comercial**. Dados históricos em uso comercial exigem o plano Professional. Ver spike S3.
+- **Licença (S3, resolvido em 2026-12-02)**: o responsável confirmou que o projeto é **não comercial**, o que permite o plano gratuito, com atribuição (CC BY 4.0). Se isso mudar, dados históricos em uso comercial exigem o plano Professional.
 - **Alternatives considered**: grade regular própria (mais trabalho e sem ganho para dados municipais); ERA5 direto do Copernicus (alternativa se a licença impedir o uso).
 
 ## R3. Alertas: INMET `avisos/ativos`
@@ -29,10 +30,10 @@
 - **Decision**: usar `https://apiprevmet3.inmet.gov.br/avisos/ativos` (JSON), a cada hora, filtrando geocódigos que começam com `35`. Descartar o RSS.
 - **Rationale**: o JSON tem `geocodes` com códigos IBGE, `poligono` em GeoJSON, `severidade`, `inicio`, `fim` e `codigo`. O RSS só tem nomes de regiões.
 - **Riscos**:
-  - A partir desta máquina, todos os hosts `*.inmet.gov.br` testados encerram a conexão (`Connection reset by peer`). A partir de outra rede, a URL respondeu 200. O acesso pelo servidor final é **não verificado** (S2). Bloqueios não serão contornados.
-  - O endpoint só traz avisos vigentes. Não há histórico, então o evento de 2023 não terá alerta.
-  - `inicio` e `fim` não têm fuso. Assume-se `America/Sao_Paulo`, **não verificado**.
-  - A estrutura além da chave `hoje` não foi lida por completo.
+  - O servidor do INMET encerra a conexão do `curl` (`Connection reset by peer`), mas responde 200 ao cliente da aplicação, que se identifica como `mapatempo/0.1`. Os dois testes foram feitos em 2026-12-02, da máquina de desenvolvimento. O acesso pelo servidor final ainda é **não verificado** (S2). Bloqueios não serão contornados.
+  - O endpoint só traz avisos vigentes e futuros. Não há histórico, então o evento de 2023 não terá alerta.
+  - A resposta completa tem as chaves `hoje` e `futuro`, com 5 e 3 avisos na coleta de teste.
+  - `inicio` e `fim` não têm fuso. Os avisos futuros vão de 00:00 a 23:59, o que é compatível com horário local. Assume-se `America/Sao_Paulo`, ainda **não confirmado** pelo INMET.
 - **Consequência**: o Atlas atende à exigência de uma fonte oficial do critério 1. A entrega não depende do INMET: o nó `WeatherAlert` e o conector são testados com fixture.
 
 ## R4. Territórios e indicadores: IBGE e SIDRA
@@ -59,7 +60,13 @@
   - Geometrias não estão entre os tipos mapeados. `numeric` precisa de precisão declarada. `uuid` e `jsonb` viram texto.
   - Colunas de ID só são propriedades se também estiverem em `attribute[]`.
   - Cada aresta tem um único tipo de origem e de destino. `SUPPORTED_BY` exige uma aresta por tipo de origem, unidas por type alias.
-- **Design**: um schema PostgreSQL `graph` com views só de colunas escalares. O usuário `puppygraph_ro` lê apenas esse schema. A documentação sugere views para colunas não suportadas. O funcionamento com nossas views é **não verificado** (S1).
+- **Design**: um schema PostgreSQL `graph` com views só de colunas escalares. O usuário `puppygraph_ro` lê apenas esse schema. A documentação sugere views para colunas não suportadas. O funcionamento com nossas views foi verificado (S1, abaixo).
+- **Resultado de S1 (2026-12-02, versão 1.21.0)**: passou, em um contêiner limitado a 5 GB, com uso de 2,2 GB e poucos dados.
+  - Lê as views com `puppygraph_ro`, e o envio do schema pode ser repetido.
+  - Parâmetros por Bolt funcionam, inclusive em `date($start)`.
+  - Nenhuma das chaves tentadas para type alias no JSON foi aceita (`typeAlias`, `typeAliases`, `cypherTypeAlias`, `alias`). As cinco arestas de proveniência usam nomes distintos, e a API as apresenta como `SUPPORTED_BY`.
+  - Um nó retornado inteiro chega vazio em `record.data()`. As consultas retornam `properties(n)`.
+  - `startNode()` não é suportada. A vizinhança usa uma consulta por direção.
 - **Alternatives considered**: ler as tabelas diretamente (falha com geometria e expõe colunas demais); Apache AGE ou SQL recursivo (contraria a decisão do documento de origem).
 
 ## R6. Correções às consultas do documento de origem
@@ -92,3 +99,16 @@
 - **Decision**: Python 3.13, FastAPI, Pydantic, HTTPX, psycopg 3, Alembic com SQL explícito, openpyxl e driver neo4j. Frontend em React, TypeScript, Vite, MapLibre GL JS e ECharts. PostgreSQL 17 com PostGIS 3.5 ou superior.
 - **Rationale**: segue o §11 do documento. O ECharts também desenha o grafo, sem biblioteca extra. Versões exatas ficam nos lockfiles.
 - **Alternatives considered**: ORM (as consultas são analíticas e espaciais; SQL direto é mais claro); Prometheus e Grafana (o painel de fontes e `/health` bastam no piloto).
+
+## R11. Carga pura e interpretação em SQL
+
+- **Decision**: os conectores passam a copiar os dados da fonte como estão para o schema `raw`. As regras de interpretação ficam em SQL sobre `raw`, e o PuppyGraph lê o resultado. O Atlas e o Open-Meteo foram convertidos em 2026-12-02. SIDRA e INMET ainda transformam os dados durante a carga.
+- **Rationale**: é a intenção do responsável ao escolher o PuppyGraph: montar e remodelar o grafo sem ajustar a carga. Mudar uma regra ou criar um nó vira mudança de SQL e de `schema.json`, sem baixar nada de novo.
+- **Limites**: o PuppyGraph não lê API, JSON nem XLSX diretamente e não transforma colunas como `DH_MORTOS` em nós. As views SQL fazem isso.
+- **Views materializadas**: desastres, danos e prejuízos são atualizados no fim de cada carga, na mesma transação. Views comuns refariam a separação das 70 colunas a cada consulta.
+- **IDs**: derivados da chave da fonte (`md5` do protocolo e da coluna), para que não mudem entre atualizações.
+- **Verificação**: os 2.788 desastres, 9.232 danos e 3.280 prejuízos derivados são iguais, campo a campo, aos que o conector antigo gravava. A única diferença intencional é a limpeza de `_x000D_` e de quebras de linha nas pontas dos textos.
+- **Custo**: `raw` ocupa 184 MB por versão do Atlas, com as 76.190 linhas do Brasil nas duas planilhas, e a carga leva cerca de 1,5 minuto.
+- **Open-Meteo**: `weather_observation` é uma tabela preenchida só por SQL, um lote por vez, e não uma view materializada. Com 4 anos do estado sintéticos (67.725 respostas e 4,74 milhões de observações), `raw` ocupa 109 MB, a tabela derivada ocupa 2,2 GB e refazer tudo leva 5,6 minutos, o que é aceitável para uma mudança de regra e não para uma atualização diária. Os 140 valores reais já coletados ficaram idênticos.
+- **JIT**: desligado para `app_rw`. A compilação custava 0,9 s por lote, contra 0,02 s de execução.
+- **Alternatives considered**: PuppyGraph direto sobre as tabelas `raw` (não separa colunas em nós e não filtra zeros); DuckDB sobre arquivos (segunda fonte de dados, sem PostGIS).

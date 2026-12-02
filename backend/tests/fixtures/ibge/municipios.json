@@ -1,0 +1,162 @@
+[
+ {
+  "id": 3500105,
+  "nome": "Adamantina",
+  "microrregiao": {
+   "id": 35035,
+   "nome": "Adamantina",
+   "mesorregiao": {
+    "id": 3508,
+    "nome": "Presidente Prudente",
+    "UF": {
+     "id": 35,
+     "sigla": "SP",
+     "nome": "São Paulo",
+     "regiao": {
+      "id": 3,
+      "sigla": "SE",
+      "nome": "Sudeste"
+     }
+    }
+   }
+  },
+  "regiao-imediata": {
+   "id": 350019,
+   "nome": "Adamantina - Lucélia",
+   "regiao-intermediaria": {
+    "id": 3505,
+    "nome": "Presidente Prudente",
+    "UF": {
+     "id": 35,
+     "sigla": "SP",
+     "nome": "São Paulo",
+     "regiao": {
+      "id": 3,
+      "sigla": "SE",
+      "nome": "Sudeste"
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": 3506359,
+  "nome": "Bertioga",
+  "microrregiao": {
+   "id": 35063,
+   "nome": "Santos",
+   "mesorregiao": {
+    "id": 3515,
+    "nome": "Metropolitana de São Paulo",
+    "UF": {
+     "id": 35,
+     "sigla": "SP",
+     "nome": "São Paulo",
+     "regiao": {
+      "id": 3,
+      "sigla": "SE",
+      "nome": "Sudeste"
+     }
+    }
+   }
+  },
+  "regiao-imediata": {
+   "id": 350002,
+   "nome": "Santos",
+   "regiao-intermediaria": {
+    "id": 3501,
+    "nome": "São Paulo",
+    "UF": {
+     "id": 35,
+     "sigla": "SP",
+     "nome": "São Paulo",
+     "regiao": {
+      "id": 3,
+      "sigla": "SE",
+      "nome": "Sudeste"
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": 3550308,
+  "nome": "São Paulo",
+  "microrregiao": {
+   "id": 35061,
+   "nome": "São Paulo",
+   "mesorregiao": {
+    "id": 3515,
+    "nome": "Metropolitana de São Paulo",
+    "UF": {
+     "id": 35,
+     "sigla": "SP",
+     "nome": "São Paulo",
+     "regiao": {
+      "id": 3,
+      "sigla": "SE",
+      "nome": "Sudeste"
+     }
+    }
+   }
+  },
+  "regiao-imediata": {
+   "id": 350001,
+   "nome": "São Paulo",
+   "regiao-intermediaria": {
+    "id": 3501,
+    "nome": "São Paulo",
+    "UF": {
+     "id": 35,
+     "sigla": "SP",
+     "nome": "São Paulo",
+     "regiao": {
+      "id": 3,
+      "sigla": "SE",
+      "nome": "Sudeste"
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": 3550704,
+  "nome": "São Sebastião",
+  "microrregiao": {
+   "id": 35054,
+   "nome": "Caraguatatuba",
+   "mesorregiao": {
+    "id": 3513,
+    "nome": "Vale do Paraíba Paulista",
+    "UF": {
+     "id": 35,
+     "sigla": "SP",
+     "nome": "São Paulo",
+     "regiao": {
+      "id": 3,
+      "sigla": "SE",
+      "nome": "Sudeste"
+     }
+    }
+   }
+  },
+  "regiao-imediata": {
+   "id": 350051,
+   "nome": "Caraguatatuba - Ubatuba - São Sebastião",
+   "regiao-intermediaria": {
+    "id": 3511,
+    "nome": "São José dos Campos",
+    "UF": {
+     "id": 35,
+     "sigla": "SP",
+     "nome": "São Paulo",
+     "regiao": {
+      "id": 3,
+      "sigla": "SE",
+      "nome": "Sudeste"
+     }
+    }
+   }
+  }
+ }
+]

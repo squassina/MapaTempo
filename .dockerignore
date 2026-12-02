@@ -1,0 +1,14 @@
+.git/
+.claude/
+.specify/
+.env*
+data/
+backups/
+docs/
+**/node_modules/
+**/dist/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/*.log
