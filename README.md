@@ -46,6 +46,12 @@ Para um teste pequeno: `open_meteo --from 2023-02-01 --to 2023-02-28 --municipal
 
 A coleta é sob demanda, sem agendamento. Rode o comando de uma fonte quando quiser atualizá-la; a tela Fontes mostra quais estão desatualizadas. O INMET só publica avisos vigentes e futuros, então os dias sem coleta ficam sem cobertura, e a tela avisa.
 
+## Idiomas
+
+A interface existe em português, inglês e espanhol. Ela segue o idioma do navegador, e o seletor no topo troca e guarda a escolha. As traduções ficam em `frontend/src/messages.ts`, e a chave é o texto em português. Um texto da interface sem tradução não passa na checagem de tipos. Um texto da API sem tradução aparece em português: ao mudar um no backend ou no banco, atualize a chave.
+
+Nomes de municípios, descrições dos registros, resultados das consultas da IA e erros técnicos aparecem como vieram.
+
 ## Dados puros e regras
 
 O Atlas é copiado para o schema `raw` com as colunas e os valores da planilha. O que vira desastre, dano ou prejuízo é definido em SQL, em `app.atlas_item` e nas views da migração `0006_atlas_raw.py`. Para mudar uma regra, crie uma migração que altere o mapeamento ou a view e atualize as views materializadas. Não é preciso baixar o arquivo de novo.
@@ -60,7 +66,7 @@ Só os nomes e as malhas do IBGE são gravados direto, em `app.territory`.
 
 ## Perguntar com IA
 
-A tela **Perguntar** responde em português com consultas ao grafo. Escolha no `.env` um serviço de IA: um servidor seu, Claude, OpenAI ou Gemini.
+A tela **Perguntar** responde em português, inglês ou espanhol, conforme a pergunta, com consultas ao grafo. Escolha no `.env` um serviço de IA: um servidor seu, Claude, OpenAI ou Gemini.
 
 | Serviço | `AI_BASE_URL` | `AI_MODEL` (exemplo) | Testado |
 |---|---|---|---|

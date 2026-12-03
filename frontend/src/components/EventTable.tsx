@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type DisasterEvent, get, useApi } from "../api/client";
 import type { Filters } from "../filters";
+import { t, tr } from "../i18n";
 import { coverageGap, formatCoverage, formatDate, formatInstant, SOURCES } from "../labels";
 import { AsyncState } from "./AsyncState";
 import { EvidenceBadge } from "./EvidenceBadge";
@@ -21,7 +22,7 @@ export function EventTable({ filters }: { filters: Filters }) {
       empty={(data) =>
         data.items.length
           ? null
-          : (coverageGap(data.coverage, filters.start, filters.end) ?? `Nenhum registro na fonte. Cobertura: ${formatCoverage(data.coverage)}.`)
+          : (coverageGap(data.coverage, filters.start, filters.end) ?? t("Nenhum registro na fonte. Cobertura: {0}.", formatCoverage(data.coverage)))
       }
     >
       {(data) => {
@@ -33,16 +34,16 @@ export function EventTable({ filters }: { filters: Filters }) {
             {gap && <p className="notice">{gap}</p>}
             <div className="scroll">
               <table>
-                <thead><tr><th>Início</th><th>Município</th><th>Fenômeno</th><th>Situação</th><th>Detalhes</th></tr></thead>
+                <thead><tr><th>{t("Início")}</th><th>{t("Município")}</th><th>{t("Fenômeno")}</th><th>{t("Situação")}</th><th>{t("Detalhes")}</th></tr></thead>
                 <tbody>
                   {items.map((event) => (
                     <tr key={event.id}>
                       <td>{formatDate(event.started_on)}</td>
                       <td>{event.municipality}</td>
-                      <td>{event.typology}</td>
+                      <td>{tr(event.typology)}</td>
                       <td><EvidenceBadge value={event.evidence_class} /></td>
                       <td>
-                        <a href={`/eventos/${event.id}`} aria-label={`Abrir ${event.typology} em ${event.municipality}, ${formatDate(event.started_on)}`}>Abrir</a>{" "}
+                        <a href={`/eventos/${event.id}`} aria-label={t("Abrir {0} em {1}, {2}", tr(event.typology), event.municipality, formatDate(event.started_on))}>{t("Abrir")}</a>{" "}
                         <OriginButton title={event.protocol} refs={[event.ref]} />
                       </td>
                     </tr>
@@ -60,11 +61,11 @@ export function EventTable({ filters }: { filters: Filters }) {
                   )
                 }
               >
-                Carregar mais
+                {t("Carregar mais")}
               </button>
             )}
             {error && <p className="state-error" role="alert">{error}</p>}
-            <small>Fonte: {SOURCES.atlas}, coletado em {formatInstant(data.coverage.last_success_at)}.</small>
+            <small>{t("Fonte: {0}, coletado em {1}.", SOURCES.atlas, formatInstant(data.coverage.last_success_at))}</small>
           </>
         );
       }}

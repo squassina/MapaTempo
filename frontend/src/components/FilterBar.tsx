@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApi } from "../api/client";
 import type { Filters } from "../filters";
+import { t, tr } from "../i18n";
 
 interface Props {
   filters: Filters;
@@ -32,19 +33,19 @@ export function FilterBar({ filters, municipalities, onChange }: Props) {
   return (
     <form className="filters" onSubmit={(event) => event.preventDefault()}>
       <label>
-        Início
+        {t("Início")}
         <input type="date" value={dates.start} onChange={(event) => pickDate({ start: event.target.value })} />
       </label>
       <label>
-        Fim
+        {t("Fim")}
         <input type="date" value={dates.end} aria-invalid={invalid} onChange={(event) => pickDate({ end: event.target.value })} />
       </label>
       <label>
-        Município
+        {t("Município")}
         <input
           type="search"
           list="municipalities"
-          placeholder="Todo o estado"
+          placeholder={t("Todo o estado")}
           value={name}
           onChange={(event) => pickMunicipality(event.target.value)}
         />
@@ -53,13 +54,13 @@ export function FilterBar({ filters, municipalities, onChange }: Props) {
         {municipalities.map((m) => <option key={m.ibge_code} value={m.name} />)}
       </datalist>
       <label>
-        Fenômeno
+        {t("Fenômeno")}
         <select value={filters.phenomenon ?? ""} onChange={(event) => onChange({ phenomenon: event.target.value || null })}>
-          <option value="">Todos</option>
-          {(phenomena.data ?? []).map((item) => <option key={item}>{item}</option>)}
+          <option value="">{t("Todos")}</option>
+          {(phenomena.data ?? []).map((item) => <option key={item} value={item}>{tr(item)}</option>)}
         </select>
       </label>
-      {invalid && <p className="state-error" role="alert">O início deve ser anterior ao fim.</p>}
+      {invalid && <p className="state-error" role="alert">{t("O início deve ser anterior ao fim.")}</p>}
     </form>
   );
 }

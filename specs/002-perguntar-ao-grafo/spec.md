@@ -60,7 +60,7 @@ O analista vê qual modelo está em uso e se o servidor responde.
 
 ### Functional Requirements
 
-- **FR-001**: O sistema MUST responder perguntas em português com base em consultas ao grafo.
+- **FR-001**: O sistema MUST responder perguntas em português, inglês ou espanhol, no idioma da pergunta, com base em consultas ao grafo.
 - **FR-002**: Toda consulta executada MUST ser exibida com seus dados, fontes, classes de evidência e cobertura.
 - **FR-003**: As respostas MUST ser marcadas como geradas por IA e não verificadas.
 - **FR-004**: As consultas geradas MUST ser somente de leitura, com limite de linhas e de tempo.

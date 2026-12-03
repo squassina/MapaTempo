@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { Graph } from "../api/client";
+import { t, tr } from "../i18n";
 import { formatDate, formatNumber, VARIABLES } from "../labels";
 import { Chart, token } from "./Chart";
 
@@ -8,36 +9,37 @@ export type Edge = Graph["edges"][number];
 
 /** Cor por grupo e forma por tipo: nenhuma distinção depende só da cor. */
 export const TYPES: Record<string, { label: string; group: string; token: string; symbol: string }> = {
-  Disaster: { label: "Desastre", group: "Evento", token: "--series-2", symbol: "diamond" },
-  WeatherAlert: { label: "Alerta", group: "Evento", token: "--series-2", symbol: "triangle" },
-  WeatherObservation: { label: "Clima estimado", group: "Evento", token: "--series-2", symbol: "circle" },
-  Damage: { label: "Dano declarado", group: "Impacto", token: "--series-3", symbol: "rect" },
-  EconomicLoss: { label: "Prejuízo declarado", group: "Impacto", token: "--series-3", symbol: "roundRect" },
-  Territory: { label: "Território", group: "Lugar e exposição", token: "--series-1", symbol: "diamond" },
-  EconomicActivity: { label: "Atividade econômica", group: "Lugar e exposição", token: "--series-1", symbol: "rect" },
-  Crop: { label: "Cultura agrícola", group: "Lugar e exposição", token: "--series-1", symbol: "circle" },
-  DataSource: { label: "Fonte de dados", group: "Fonte", token: "--text-muted", symbol: "pin" },
+  Disaster: { label: t("Desastre"), group: "Evento", token: "--series-2", symbol: "diamond" },
+  WeatherAlert: { label: t("Alerta"), group: "Evento", token: "--series-2", symbol: "triangle" },
+  WeatherObservation: { label: t("Clima estimado"), group: "Evento", token: "--series-2", symbol: "circle" },
+  Damage: { label: t("Dano declarado"), group: "Impacto", token: "--series-3", symbol: "rect" },
+  EconomicLoss: { label: t("Prejuízo declarado"), group: "Impacto", token: "--series-3", symbol: "roundRect" },
+  Territory: { label: t("Território"), group: "Lugar e exposição", token: "--series-1", symbol: "diamond" },
+  EconomicActivity: { label: t("Atividade econômica"), group: "Lugar e exposição", token: "--series-1", symbol: "rect" },
+  Crop: { label: t("Cultura agrícola"), group: "Lugar e exposição", token: "--series-1", symbol: "circle" },
+  DataSource: { label: t("Fonte de dados"), group: "Fonte", token: "--text-muted", symbol: "pin" },
 };
 export const RELATIONS: Record<string, string> = {
-  OCCURRED_IN: "registrado em",
-  HAS_DAMAGE: "dano declarado",
-  HAS_LOSS: "prejuízo declarado",
-  ALERTS_FOR: "alerta para",
-  EXPOSED_TO: "atividade presente em",
-  PRODUCES: "produz",
-  CONTAINS: "contém",
-  BORDERS: "faz divisa com",
-  SUPPORTED_BY: "informado por",
-  OBSERVED_IN: "estimado para",
+  OCCURRED_IN: t("registrado em"),
+  HAS_DAMAGE: t("dano declarado"),
+  HAS_LOSS: t("prejuízo declarado"),
+  ALERTS_FOR: t("alerta para"),
+  EXPOSED_TO: t("atividade presente em"),
+  PRODUCES: t("produz"),
+  CONTAINS: t("contém"),
+  BORDERS: t("faz divisa com"),
+  SUPPORTED_BY: t("informado por"),
+  OBSERVED_IN: t("estimado para"),
 };
 
 export function nodeName(node: Node): string {
   const p = node.properties as Record<string, string | number | null>;
-  if (node.label === "Disaster") return `${p.typology}, ${formatDate(String(p.started_on))}`;
-  if (node.label === "WeatherAlert") return `${p.event}, ${p.severity}`;
-  if (node.label === "WeatherObservation") return `${VARIABLES[String(p.variable)]}, ${formatDate(String(p.local_date))}: ${p.value == null ? "sem dado" : `${formatNumber(Number(p.value))} ${p.unit}`}`;
+  if (node.label === "Disaster") return `${tr(String(p.typology))}, ${formatDate(String(p.started_on))}`;
+  if (node.label === "WeatherAlert") return `${tr(String(p.event))}, ${tr(String(p.severity))}`;
+  if (node.label === "WeatherObservation") return `${VARIABLES[String(p.variable)]}, ${formatDate(String(p.local_date))}: ${p.value == null ? t("sem dado") : `${formatNumber(Number(p.value))} ${p.unit}`}`;
   const name = String(p.name ?? p.item ?? p.sector ?? node.id);
-  return name === "unspecified" ? "Não especificado" : name;
+  if (name === "unspecified") return t("Não especificado");
+  return node.label === "Territory" ? name : tr(name);
 }
 
 interface Props {
@@ -86,7 +88,7 @@ export function GraphView({ nodes, edges, selected, onSelect }: Props) {
     <Chart
       option={option}
       height={520}
-      label="Desenho das relações. A lista ao lado traz os mesmos registros e pode ser usada pelo teclado."
+      label={t("Desenho das relações. A lista ao lado traz os mesmos registros e pode ser usada pelo teclado.")}
       onClick={({ dataType, data }) => {
         if (dataType === "node") onSelect((data as { id: string }).id);
       }}

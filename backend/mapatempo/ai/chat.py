@@ -64,8 +64,9 @@ ORIGIN = {
 }
 
 INSTRUCTIONS = """\
-Você responde perguntas sobre clima, desastres e exposição nos municípios de São Paulo. Responda em português, em \
-linguagem simples e curta.
+Você responde perguntas sobre clima, desastres e exposição nos municípios de São Paulo. Responda no idioma da \
+pergunta (português, inglês ou espanhol), em linguagem simples e curta. Os valores do grafo estão em português: não os \
+traduza nas consultas.
 
 Use a ferramenta consultar_grafo para obter os dados. Nunca responda números ou nomes de memória: use só as linhas \
 devolvidas. Se uma consulta der erro, corrija e tente de novo. Se a pergunta não puder ser respondida com o grafo, diga.
@@ -308,7 +309,11 @@ async def converse(system: str, question: str, history: list[dict[str, str]]) ->
             last = step == MAX_STEPS
             if last:
                 messages.append(
-                    {"role": "user", "content": "Responda agora, só com os dados já obtidos. Diga o que faltou."}
+                    {
+                        "role": "user",
+                        "content": "Responda agora, no idioma da pergunta, só com os dados já obtidos. "
+                        "Diga o que faltou.",
+                    }
                 )
             message = await _complete(client, models, messages, not last, deadline - time.monotonic())
             calls = [] if last else (message.get("tool_calls") or [])

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Result } from "../api/client";
+import { t } from "../i18n";
 
 interface Props<T> {
   result: Result<T>;
@@ -12,7 +13,7 @@ interface Props<T> {
 export function AsyncState<T>({ result, empty, children }: Props<T>) {
   const { data, error, loading } = result;
   if (error) return <p className="state state-error" role="alert">{error}</p>;
-  if (data === undefined) return loading ? <p className="state" role="status">Carregando…</p> : null;
+  if (data === undefined) return loading ? <p className="state" role="status">{t("Carregando…")}</p> : null;
   const message = empty?.(data);
   return (
     <div className={loading ? "refreshing" : undefined} aria-busy={loading}>

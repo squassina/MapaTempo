@@ -2,6 +2,9 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
+// O jsdom se apresenta em inglês, e os testes esperam português.
+document.cookie = "lang=pt";
+
 // O jsdom não desenha WebGL nem canvas; mapa e gráficos têm equivalentes em texto, que são o que os testes verificam.
 vi.mock("../src/components/Chart", () => ({ Chart: ({ label }: { label: string }) => <any>label, token: () => "#000000" }));
 vi.mock("maplibre-gl", () => ({

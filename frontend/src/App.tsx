@@ -1,4 +1,5 @@
 import { ProvenanceProvider } from "./components/ProvenancePanel";
+import { LANGUAGES, language, setLanguage, t } from "./i18n";
 import { Ask } from "./pages/Ask";
 import { Dashboard } from "./pages/Dashboard";
 import { EventDetail } from "./pages/EventDetail";
@@ -14,18 +15,21 @@ function page(path: string) {
   const [, section, id] = path.match(new RegExp(`^/(eventos|grafo)/(${UUID})$`)) ?? [];
   if (section === "eventos") return <EventDetail id={id!} />;
   if (section === "grafo") return <GraphPage disasterId={id!} />;
-  return <main><h1>Página não encontrada</h1><p><a href="/">Voltar ao painel</a></p></main>;
+  return <main><h1>{t("Página não encontrada")}</h1><p><a href="/">{t("Voltar ao painel")}</a></p></main>;
 }
 
 export function App() {
   const path = window.location.pathname;
   return (
     <ProvenanceProvider>
-      <nav aria-label="Principal">
+      <nav aria-label={t("Principal")}>
         <strong>MapaTempo</strong>
-        <a href="/" aria-current={path === "/" ? "page" : undefined}>Painel</a>
-        <a href="/perguntar" aria-current={path === "/perguntar" ? "page" : undefined}>Perguntar</a>
-        <a href="/fontes" aria-current={path === "/fontes" ? "page" : undefined}>Fontes</a>
+        <a href="/" aria-current={path === "/" ? "page" : undefined}>{t("Painel")}</a>
+        <a href="/perguntar" aria-current={path === "/perguntar" ? "page" : undefined}>{t("Perguntar")}</a>
+        <a href="/fontes" aria-current={path === "/fontes" ? "page" : undefined}>{t("Fontes")}</a>
+        <select aria-label={t("Idioma")} value={language} onChange={(event) => setLanguage(event.target.value)}>
+          {Object.entries(LANGUAGES).map(([code, name]) => <option key={code} value={code} lang={code}>{name}</option>)}
+        </select>
       </nav>
       {page(path)}
     </ProvenanceProvider>

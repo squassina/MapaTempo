@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { Series } from "../api/client";
+import { t, tr } from "../i18n";
 import { coverageGap, formatCoverage, formatDate, formatInstant, formatNumber, SOURCES, VARIABLES } from "../labels";
 import { Chart, token } from "./Chart";
 import { EvidenceBadge } from "./EvidenceBadge";
@@ -7,9 +8,9 @@ import { OriginButton, useProvenance } from "./ProvenancePanel";
 
 /** Um painel por grandeza, com o mesmo eixo de datas: nunca dois eixos de valor sobrepostos. */
 const PANELS = [
-  { title: "Precipitação diária", variables: ["precipitation_sum"], type: "bar" },
-  { title: "Temperatura", variables: ["temperature_2m_max", "temperature_2m_min"], type: "line" },
-  { title: "Vento", variables: ["wind_gusts_10m_max", "wind_speed_10m_max"], type: "line" },
+  { title: t("Precipitação diária"), variables: ["precipitation_sum"], type: "bar" },
+  { title: t("Temperatura"), variables: ["temperature_2m_max", "temperature_2m_min"], type: "line" },
+  { title: t("Vento"), variables: ["wind_gusts_10m_max", "wind_speed_10m_max"], type: "line" },
 ] as const;
 const PANEL_HEIGHT = 150;
 
@@ -43,7 +44,7 @@ function buildOption(series: Series[]) {
         const index = items[0]!.dataIndex;
         const lines = series.map((s) => {
           const value = s.points[index]!.value;
-          return `${value === null ? "sem dado" : `${formatNumber(value)} ${s.unit}`}  ${VARIABLES[s.variable]}`;
+          return `${value === null ? t("sem dado") : `${formatNumber(value)} ${s.unit}`}  ${VARIABLES[s.variable]}`;
         });
         return [formatDate(dates[index]), ...lines].join("\n");
       },
@@ -52,7 +53,7 @@ function buildOption(series: Series[]) {
       type: "category",
       gridIndex: i,
       data: dates,
-      axisLabel: { formatter: (d: string) => formatDate(d).slice(0, 5), color: text },
+      axisLabel: { formatter: (d: string) => formatDate(d).slice(0, -5), color: text },
       axisLine: { lineStyle: { color: token("--border") } },
       axisTick: { show: false },
     })),
@@ -98,16 +99,16 @@ export function WeatherChart({ series }: { series: Series[] }) {
   const gap = coverageGap(first.coverage, points[0]!.date, points.at(-1)!.date);
   const missing = points.filter((_, i) => series.every((s) => s.points[i]!.value === null)).length;
 
-  if (missing === points.length) return <p className="state">{gap ?? "Nenhum dado meteorológico coletado neste período."}</p>;
+  if (missing === points.length) return <p className="state">{gap ?? t("Nenhum dado meteorológico coletado neste período.")}</p>;
   return (
     <div>
       <p className="notice">
-        <EvidenceBadge value={first.evidence_class} /> {first.limitations}
+        <EvidenceBadge value={first.evidence_class} /> {tr(first.limitations)}
       </p>
       <Chart
         option={option}
         height={PANELS.length * PANEL_HEIGHT}
-        label="Séries diárias de precipitação, temperatura e vento. Os valores estão na tabela a seguir."
+        label={t("Séries diárias de precipitação, temperatura e vento. Os valores estão na tabela a seguir.")}
         onClick={({ seriesName, dataIndex }) => {
           const found = series.find((s) => VARIABLES[s.variable] === seriesName);
           const point = found?.points[dataIndex];
@@ -117,13 +118,13 @@ export function WeatherChart({ series }: { series: Series[] }) {
         }}
       />
       {gap && <p className="notice">{gap}</p>}
-      {!gap && missing > 0 && <p className="notice">{missing} de {points.length} dias sem dado coletado.</p>}
+      {!gap && missing > 0 && <p className="notice">{t("{0} de {1} dias sem dado coletado.", missing, points.length)}</p>}
       <details>
-        <summary>Ver valores em tabela</summary>
+        <summary>{t("Ver valores em tabela")}</summary>
         <div className="scroll">
           <table>
             <thead>
-              <tr><th>Data</th>{series.map((s) => <th key={s.variable} className="number">{VARIABLES[s.variable]} ({s.unit})</th>)}</tr>
+              <tr><th>{t("Data")}</th>{series.map((s) => <th key={s.variable} className="number">{VARIABLES[s.variable]} ({s.unit})</th>)}</tr>
             </thead>
             <tbody>
               {points.map((point, i) => (
@@ -133,7 +134,7 @@ export function WeatherChart({ series }: { series: Series[] }) {
                     const item = s.points[i]!;
                     return (
                       <td key={s.variable} className="number">
-                        {item.value === null ? "sem dado" : formatNumber(item.value)}{" "}
+                        {item.value === null ? t("sem dado") : formatNumber(item.value)}{" "}
                         {item.id && <OriginButton title={`${VARIABLES[s.variable]}, ${formatDate(item.date)}`} refs={[{ fact_type: "weather_observation", id: item.id }]} />}
                       </td>
                     );
@@ -145,9 +146,14 @@ export function WeatherChart({ series }: { series: Series[] }) {
         </div>
       </details>
       <small>
-        Fonte: {SOURCES.open_meteo}, modelo {first.model}. Resolução da grade:{" "}
-        {series.map((s) => `${VARIABLES[s.variable]!.toLowerCase()} ${s.resolution_km} km`).join(", ")}. Cobertura: {formatCoverage(first.coverage)}.
-        Coletado em {formatInstant(first.coverage.last_success_at)}. Clique em um ponto para ver a origem.
+        {t(
+          "Fonte: {0}, modelo {1}. Resolução da grade: {2}. Cobertura: {3}. Coletado em {4}. Clique em um ponto para ver a origem.",
+          SOURCES.open_meteo,
+          first.model,
+          series.map((s) => `${VARIABLES[s.variable]!.toLowerCase()} ${s.resolution_km} km`).join(", "),
+          formatCoverage(first.coverage),
+          formatInstant(first.coverage.last_success_at),
+        )}
       </small>
     </div>
   );

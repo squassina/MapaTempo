@@ -3,6 +3,7 @@ import { type AskEvent, ask, useApi } from "../api/client";
 import { AsyncState } from "../components/AsyncState";
 import { EvidenceBadge } from "../components/EvidenceBadge";
 import { OriginButton } from "../components/ProvenancePanel";
+import { t, tr } from "../i18n";
 import { formatCoverage, formatDate, formatInstant, formatNumber, SOURCES } from "../labels";
 
 type Query = Extract<AskEvent, { type: "query" }>;
@@ -17,9 +18,9 @@ interface Turn {
 
 const HISTORY = 4;
 const EXAMPLES = [
-  "Quais municípios tiveram mais desastres registrados em 2023?",
-  "Quais vizinhos de Bertioga tiveram desastres em fevereiro de 2023?",
-  "Quais culturas são produzidas nos municípios com registro de estiagem desde 2020?",
+  t("Quais municípios tiveram mais desastres registrados em 2023?"),
+  t("Quais vizinhos de Bertioga tiveram desastres em fevereiro de 2023?"),
+  t("Quais culturas são produzidas nos municípios com registro de estiagem desde 2020?"),
 ];
 /** Colunas com identificador de registro levam à origem. */
 const FACTS: Record<string, string> = {
@@ -32,12 +33,12 @@ const FACTS: Record<string, string> = {
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 function Cell({ column, value }: { column: string; value: unknown }) {
-  if (value === null || value === undefined) return <>não informado</>;
-  if (typeof value === "number") return <>{/ano|year/i.test(column) ? value : formatNumber(value)}</>;
+  if (value === null || value === undefined) return <>{t("não informado")}</>;
+  if (typeof value === "number") return <>{/a[nñ]o|year/i.test(column) ? value : formatNumber(value)}</>;
   const text = typeof value === "object" ? JSON.stringify(value) : String(value);
   const fact = FACTS[column.split(".").pop()!];
   if (fact && UUID.test(text)) {
-    return <>{fact === "disaster" && <a href={`/eventos/${text}`}>Abrir</a>} <OriginButton title={`registro ${text.slice(0, 8)}`} refs={[{ fact_type: fact, id: text }]} /></>;
+    return <>{fact === "disaster" && <a href={`/eventos/${text}`}>{t("Abrir")}</a>} <OriginButton title={t("registro {0}", text.slice(0, 8))} refs={[{ fact_type: fact, id: text }]} /></>;
   }
   return <>{/^\d{4}-\d{2}-\d{2}$/.test(text) ? formatDate(text) : text}</>;
 }
@@ -45,9 +46,9 @@ function Cell({ column, value }: { column: string; value: unknown }) {
 function QueryCard({ query, position }: { query: Query; position: number }) {
   return (
     <div className="card">
-      <h3>Consulta {position}{query.error ? ", recusada" : `: ${query.rows.length} ${query.rows.length === 1 ? "linha" : "linhas"}`}</h3>
+      <h3>{t(query.error ? "Consulta {0}, recusada" : query.rows.length === 1 ? "Consulta {0}: {1} linha" : "Consulta {0}: {1} linhas", position, query.rows.length)}</h3>
       {query.error && <p className="state-error">{query.error}</p>}
-      {!query.error && query.rows.length === 0 && <p className="state">Nenhum registro na fonte para esta consulta. Isso não prova que nada ocorreu.</p>}
+      {!query.error && query.rows.length === 0 && <p className="state">{t("Nenhum registro na fonte para esta consulta. Isso não prova que nada ocorreu.")}</p>}
       {query.rows.length > 0 && (
         <div className="scroll">
           <table>
@@ -58,16 +59,16 @@ function QueryCard({ query, position }: { query: Query; position: number }) {
           </table>
         </div>
       )}
-      {query.truncated && <p className="notice">⚠ O resultado pode ter sido cortado em {query.rows.length} linhas.</p>}
+      {query.truncated && <p className="notice">{t("⚠ O resultado pode ter sido cortado em {0} linhas.", query.rows.length)}</p>}
       {query.sources.map((s) => (
         <p key={`${s.source_id}${s.evidence_class}`}>
           <EvidenceBadge value={s.evidence_class} />{" "}
           <small>
-            {SOURCES[s.source_id]}.{s.coverage.from && ` Cobertura: ${formatCoverage(s.coverage)}.`} Coletado em {formatInstant(s.coverage.last_success_at)}.
+            {SOURCES[s.source_id]}.{s.coverage.from && ` ${t("Cobertura: {0}.", formatCoverage(s.coverage))}`} {t("Coletado em {0}.", formatInstant(s.coverage.last_success_at))}
           </small>
         </p>
       ))}
-      <details><summary>Ver consulta em Cypher</summary><pre>{query.cypher}</pre></details>
+      <details><summary>{t("Ver consulta em Cypher")}</summary><pre>{query.cypher}</pre></details>
     </div>
   );
 }
@@ -83,13 +84,13 @@ function TurnView({ turn, running }: { turn: Turn; running: boolean }) {
     <>
       <p className="question">{turn.question}</p>
       {turn.queries.map((query, i) => <QueryCard key={i} query={query} position={i + 1} />)}
-      {running && <p className="state" role="status">{turn.step > 1 ? "Analisando os dados…" : "Pensando…"} Um modelo local pode levar alguns minutos.</p>}
+      {running && <p className="state" role="status">{turn.step > 1 ? t("Analisando os dados…") : t("Pensando…")} {t("Um modelo local pode levar alguns minutos.")}</p>}
       {turn.error && <p className="state-error" role="alert">{turn.error}</p>}
       {turn.answer && (
-        <section className="card" aria-label="Resposta">
-          <EvidenceBadge value="unverified" /> <small>Resposta gerada por IA ({turn.answer.model}). Confira com os dados consultados acima. Proximidade no tempo e no espaço não demonstra causa.</small>
-          {!turn.answer.consulted && <p className="notice">⚠ Esta resposta não se baseia nos dados: nenhuma consulta funcionou.</p>}
-          {mixesDamageAndLoss(turn.queries) && <p className="notice">⚠ As consultas usam danos e prejuízos. O mesmo montante pode estar nos dois: desconsidere qualquer soma entre eles.</p>}
+        <section className="card" aria-label={t("Resposta")}>
+          <EvidenceBadge value="unverified" /> <small>{t("Resposta gerada por IA ({0}). Confira com os dados consultados acima. Proximidade no tempo e no espaço não demonstra causa.", turn.answer.model)}</small>
+          {!turn.answer.consulted && <p className="notice">{t("⚠ Esta resposta não se baseia nos dados: nenhuma consulta funcionou.")}</p>}
+          {mixesDamageAndLoss(turn.queries) && <p className="notice">{t("⚠ As consultas usam danos e prejuízos. O mesmo montante pode estar nos dois: desconsidere qualquer soma entre eles.")}</p>}
           <p className="answer">{turn.answer.text}</p>
         </section>
       )}
@@ -122,12 +123,12 @@ export function Ask() {
           if (event.type === "thinking") return { ...turn, step: event.step };
           if (event.type === "query") return { ...turn, queries: [...turn.queries, event] };
           if (event.type === "answer") return { ...turn, answer: event };
-          return { ...turn, error: event.message };
+          return { ...turn, error: tr(event.message) };
         });
       }, controller.current.signal);
-      if (!finished) update((turn) => ({ ...turn, error: "A conexão foi encerrada antes da resposta." }));
+      if (!finished) update((turn) => ({ ...turn, error: t("A conexão foi encerrada antes da resposta.") }));
     } catch (reason) {
-      const message = controller.current.signal.aborted ? "Pergunta cancelada." : (reason as Error).message;
+      const message = controller.current.signal.aborted ? t("Pergunta cancelada.") : (reason as Error).message;
       update((turn) => ({ ...turn, error: message }));
     } finally {
       setRunning(false);
@@ -136,13 +137,13 @@ export function Ask() {
 
   return (
     <main>
-      <h1>Perguntar ao grafo</h1>
+      <h1>{t("Perguntar ao grafo")}</h1>
       <AsyncState result={status}>
         {({ enabled, reachable, model }) => (
           <p className="notice">
-            {!enabled && "A IA não está configurada neste servidor. O restante do sistema funciona normalmente."}
-            {enabled && !reachable && `⚠ O servidor de IA não está respondendo. Modelo configurado: ${model}.`}
-            {enabled && reachable && `✔ Modelo em uso: ${model}. As perguntas são registradas com o seu usuário e enviadas, com os dados consultados, ao serviço de IA configurado pelo operador.`}
+            {!enabled && t("A IA não está configurada neste servidor. O restante do sistema funciona normalmente.")}
+            {enabled && !reachable && t("⚠ O servidor de IA não está respondendo. Modelo configurado: {0}.", model)}
+            {enabled && reachable && t("✔ Modelo em uso: {0}. As perguntas são registradas com o seu usuário e enviadas, com os dados consultados, ao serviço de IA configurado pelo operador.", model)}
           </p>
         )}
       </AsyncState>
@@ -156,7 +157,7 @@ export function Ask() {
           if (text.trim() && !running) void send(text.trim());
         }}
       >
-        <label htmlFor="question">Sua pergunta</label>
+        <label htmlFor="question">{t("Sua pergunta")}</label>
         <textarea
           id="question"
           value={text}
@@ -171,9 +172,9 @@ export function Ask() {
           }}
         />
         <p>
-          <button type="submit" disabled={running || !text.trim() || !status.data?.enabled}>Perguntar</button>{" "}
-          {running && <button type="button" onClick={() => controller.current?.abort()}>Cancelar</button>}{" "}
-          {!running && turns.length > 0 && <button type="button" onClick={() => setTurns([])}>Nova conversa</button>}
+          <button type="submit" disabled={running || !text.trim() || !status.data?.enabled}>{t("Perguntar")}</button>{" "}
+          {running && <button type="button" onClick={() => controller.current?.abort()}>{t("Cancelar")}</button>}{" "}
+          {!running && turns.length > 0 && <button type="button" onClick={() => setTurns([])}>{t("Nova conversa")}</button>}
         </p>
         {turns.length === 0 && (
           <ul>{EXAMPLES.map((e) => <li key={e}><button type="button" className="link" disabled={!status.data?.enabled} onClick={() => setText(e)}>{e}</button></li>)}</ul>

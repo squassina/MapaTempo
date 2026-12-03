@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { t, tr } from "../i18n";
 import type { components, paths } from "./schema";
 
 type Schemas = components["schemas"];
@@ -38,7 +39,7 @@ export async function get<P extends keyof paths>(path: P, params?: Params, signa
   const response = await fetch(buildUrl(path, params), { signal, headers: { Accept: "application/json" } });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(typeof body?.detail === "string" ? body.detail : `Erro ${response.status} ao consultar os dados`);
+    throw new Error(typeof body?.detail === "string" ? tr(body.detail) : t("Erro {0} ao consultar os dados", response.status));
   }
   return response.json();
 }
@@ -57,7 +58,7 @@ export async function ask(
   });
   if (!response.ok || !response.body) {
     const failure = await response.json().catch(() => null);
-    throw new Error(typeof failure?.detail === "string" ? failure.detail : `Erro ${response.status} ao enviar a pergunta`);
+    throw new Error(typeof failure?.detail === "string" ? tr(failure.detail) : t("Erro {0} ao enviar a pergunta", response.status));
   }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();

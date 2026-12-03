@@ -15,7 +15,8 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
-nav { display: flex; gap: 20px; align-items: center; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+nav { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+nav select { margin-left: auto; }
 nav a[aria-current] { font-weight: 600; color: var(--text); }
 a { color: var(--accent); }
 main { max-width: 1400px; margin: 0 auto; padding: 16px; }

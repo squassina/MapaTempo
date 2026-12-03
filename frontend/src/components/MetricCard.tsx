@@ -1,4 +1,5 @@
 import type { Metric } from "../api/client";
+import { t, tr } from "../i18n";
 import { coverageGap, formatInstant, formatMonth, formatPeriod, formatValue, SOURCES, VALUE_STATUS } from "../labels";
 import { EvidenceBadge } from "./EvidenceBadge";
 import { OriginButton } from "./ProvenancePanel";
@@ -7,7 +8,7 @@ export function MetricCard({ metric, emptyText }: { metric: Metric; emptyText?: 
   const { coverage } = metric;
   const [start, end] = metric.period.split("/");
   const gap = end ? coverageGap(coverage, start!, end) : null;
-  const title = metric.dimension ? `${metric.label}: ${metric.dimension}` : metric.label;
+  const title = metric.dimension ? `${tr(metric.label)}: ${tr(metric.dimension)}` : tr(metric.label);
   return (
     <article className="metric" aria-label={title}>
       <h3>{title}</h3>
@@ -16,11 +17,11 @@ export function MetricCard({ metric, emptyText }: { metric: Metric; emptyText?: 
       </p>
       <p><EvidenceBadge value={metric.evidence_class} /> <OriginButton title={title} refs={metric.refs} truncated={metric.refs_truncated} /></p>
       <small>
-        {end ? "Período" : "Ano de referência"}: {formatPeriod(metric.period)}.
-        {metric.price_base && ` Corrigido para ${formatMonth(metric.price_base)}.`} Fonte: {SOURCES[coverage.source_id]}, coletado em{" "}
-        {formatInstant(coverage.last_success_at)}.{gap && ` ${gap}`}
+        {t(end ? "Período: {0}" : "Ano de referência: {0}", formatPeriod(metric.period))}.
+        {metric.price_base && ` ${t("Corrigido para {0}.", formatMonth(metric.price_base))}`}{" "}
+        {t("Fonte: {0}, coletado em {1}.", SOURCES[coverage.source_id], formatInstant(coverage.last_success_at))}{gap && ` ${gap}`}
       </small>
-      {metric.note && <details><summary>Como ler este valor</summary><small>{metric.note}</small></details>}
+      {metric.note && <details><summary>{t("Como ler este valor")}</summary><small>{tr(metric.note)}</small></details>}
     </article>
   );
 }

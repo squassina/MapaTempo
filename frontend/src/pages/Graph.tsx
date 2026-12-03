@@ -4,7 +4,8 @@ import { AsyncState } from "../components/AsyncState";
 import { EvidenceBadge } from "../components/EvidenceBadge";
 import { type Edge, GraphView, type Node, nodeName, RELATIONS, TYPES } from "../components/GraphView";
 import { OriginButton } from "../components/ProvenancePanel";
-import { EVIDENCE, formatDate, formatMonth, formatNumber, formatValue } from "../labels";
+import { t } from "../i18n";
+import { EVIDENCE, formatDate, formatMonth, formatValue } from "../labels";
 
 const FACT_TYPES: Record<string, string> = {
   WeatherObservation: "weather_observation",
@@ -32,26 +33,26 @@ function NodeDetails({ node, edges, onExpand }: { node: Node; edges: Edge[]; onE
       <h2>{TYPES[node.label]!.label}: {nodeName(node)}</h2>
       {typeof p.evidence_class === "string" && p.evidence_class in EVIDENCE && <EvidenceBadge value={p.evidence_class as keyof typeof EVIDENCE} />}
       <dl>
-        {p.protocol && <><dt>Protocolo</dt><dd>{p.protocol}</dd></>}
-        {p.quantity != null && <><dt>Valor declarado</dt><dd>{formatValue(Number(p.quantity), String(p.unit))}</dd></>}
-        {p.text_value && <><dt>Informação declarada</dt><dd>{p.text_value}</dd></>}
-        {p.amount_nominal != null && <><dt>Valor nominal declarado</dt><dd>{formatValue(Number(p.amount_nominal), "BRL")}</dd></>}
-        {p.amount_corrected != null && <><dt>Valor corrigido</dt><dd>{formatValue(Number(p.amount_corrected), "BRL")} (base {formatMonth(String(p.price_base))})</dd></>}
+        {p.protocol && <><dt>{t("Protocolo")}</dt><dd>{p.protocol}</dd></>}
+        {p.quantity != null && <><dt>{t("Valor declarado")}</dt><dd>{formatValue(Number(p.quantity), String(p.unit))}</dd></>}
+        {p.text_value && <><dt>{t("Informação declarada")}</dt><dd>{p.text_value}</dd></>}
+        {p.amount_nominal != null && <><dt>{t("Valor nominal declarado")}</dt><dd>{formatValue(Number(p.amount_nominal), "BRL")}</dd></>}
+        {p.amount_corrected != null && <><dt>{t("Valor corrigido")}</dt><dd>{t("{0} (base {1})", formatValue(Number(p.amount_corrected), "BRL"), formatMonth(String(p.price_base)))}</dd></>}
         {facts.map((edge) => {
           const e = edge.properties as Record<string, string | number>;
           const crop = edge.type === "PRODUCES";
-          const text = crop ? (e.production == null ? "não disponível" : `${formatNumber(Number(e.production))} ${e.production_unit}`) : formatValue(Number(e.value_added), String(e.unit));
+          const text = crop ? (e.production == null ? t("não disponível") : formatValue(Number(e.production), String(e.production_unit))) : formatValue(Number(e.value_added), String(e.unit));
           return (
             <div key={e.edge_id}>
-              <dt>{crop ? "Produção" : "Valor adicionado"} em {e.year}</dt>
+              <dt>{t(crop ? "Produção em {0}" : "Valor adicionado em {0}", e.year)}</dt>
               <dd>{text} <OriginButton title={`${nodeName(node)}, ${e.year}`} refs={[{ fact_type: crop ? "agricultural_production" : "municipal_indicator", id: String(e.edge_id) }]} /></dd>
             </div>
           );
         })}
       </dl>
       <p>
-        <button type="button" onClick={onExpand}>Expandir vizinhos</button> <OriginButton title={nodeName(node)} refs={refs} />{" "}
-        {node.label === "Disaster" && <a href={`/eventos/${keyOf(node.id)}`}>Abrir desastre</a>}
+        <button type="button" onClick={onExpand}>{t("Expandir vizinhos")}</button> <OriginButton title={nodeName(node)} refs={refs} />{" "}
+        {node.label === "Disaster" && <a href={`/eventos/${keyOf(node.id)}`}>{t("Abrir desastre")}</a>}
       </p>
     </aside>
   );
@@ -76,22 +77,22 @@ function WaveList({ nodes, edges }: { nodes: Node[]; edges: Edge[] }) {
     .sort((a, b) => a.hops - b.hops || a.name.localeCompare(b.name));
   return (
     <section className="card">
-      <h2>{rows.length} {rows.length === 1 ? "município" : "municípios"} na onda</h2>
+      <h2>{t(rows.length === 1 ? "{0} município na onda" : "{0} municípios na onda", rows.length)}</h2>
       <div className="scroll">
         <table>
-          <thead><tr><th>Município</th><th>Distância da origem</th><th>Desastres registrados</th></tr></thead>
+          <thead><tr><th>{t("Município")}</th><th>{t("Distância da origem")}</th><th>{t("Desastres registrados")}</th></tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
                 <th scope="row">{row.name}</th>
-                <td>{row.hops === 0 ? "origem" : row.hops === 1 ? "1 divisa" : `${row.hops} divisas`}</td>
+                <td>{row.hops === 0 ? t("origem") : row.hops === 1 ? t("1 divisa") : t("{0} divisas", row.hops)}</td>
                 <td>{row.events.map((e) => <div key={e.id}><a href={`/eventos/${keyOf(e.id)}`}>{nodeName(e)}</a></div>)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <small>Divisas calculadas na malha simplificada do IBGE. Municípios sem divisa por terra, como Ilhabela, não entram na onda, e a onda não atravessa um município sem registro.</small>
+      <small>{t("Divisas calculadas na malha simplificada do IBGE. Municípios sem divisa por terra, como Ilhabela, não entram na onda, e a onda não atravessa um município sem registro.")}</small>
     </section>
   );
 }
@@ -118,21 +119,21 @@ export function GraphPage({ disasterId }: { disasterId: string }) {
 
   return (
     <main>
-      <h1>{wave ? "Onda de desastres" : "Cadeia de evidências"}</h1>
+      <h1>{wave ? t("Onda de desastres") : t("Cadeia de evidências")}</h1>
       <p className="tabs">
-        <button type="button" aria-pressed={!wave} onClick={() => show(false)}>Cadeia de evidências</button>{" "}
-        <button type="button" aria-pressed={wave} onClick={() => show(true)}>Onda de desastres</button>
+        <button type="button" aria-pressed={!wave} onClick={() => show(false)}>{t("Cadeia de evidências")}</button>{" "}
+        <button type="button" aria-pressed={wave} onClick={() => show(true)}>{t("Onda de desastres")}</button>
       </p>
       <form className="filters" onSubmit={(e) => e.preventDefault()}>
         {wave ? (
           <>
-            <label>Dias antes e depois<input type="number" min={0} max={15} value={days} onChange={(e) => setDays(clamp(e.target.value, 15))} /></label>
-            <label className="check"><input type="checkbox" checked={anyTypology} onChange={(e) => setAnyTypology(e.target.checked)} /> Incluir outros fenômenos</label>
+            <label>{t("Dias antes e depois")}<input type="number" min={0} max={15} value={days} onChange={(e) => setDays(clamp(e.target.value, 15))} /></label>
+            <label className="check"><input type="checkbox" checked={anyTypology} onChange={(e) => setAnyTypology(e.target.checked)} /> {t("Incluir outros fenômenos")}</label>
           </>
         ) : (
           <>
-            <label>Dias antes do início<input type="number" min={0} max={30} value={before} onChange={(e) => setBefore(clamp(e.target.value, 30))} /></label>
-            <label>Dias depois do início<input type="number" min={0} max={30} value={after} onChange={(e) => setAfter(clamp(e.target.value, 30))} /></label>
+            <label>{t("Dias antes do início")}<input type="number" min={0} max={30} value={before} onChange={(e) => setBefore(clamp(e.target.value, 30))} /></label>
+            <label>{t("Dias depois do início")}<input type="number" min={0} max={30} value={after} onChange={(e) => setAfter(clamp(e.target.value, 30))} /></label>
           </>
         )}
       </form>
@@ -157,15 +158,20 @@ export function GraphPage({ disasterId }: { disasterId: string }) {
           return (
             <>
               <p className="notice">
-                <strong>Possível associação.</strong>{" "}
-                {wave ? "Os registros estão em municípios ligados por divisas e na janela de " : "Os registros compartilham o município e a janela de "}
-                {formatDate(data.window.from)} a {formatDate(data.window.to)}. Isso não demonstra relação de causa.
+                <strong>{t("Possível associação.")}</strong>{" "}
+                {t(
+                  wave
+                    ? "Os registros estão em municípios ligados por divisas e na janela de {0} a {1}. Isso não demonstra relação de causa."
+                    : "Os registros compartilham o município e a janela de {0} a {1}. Isso não demonstra relação de causa.",
+                  formatDate(data.window.from),
+                  formatDate(data.window.to),
+                )}
               </p>
-              {(data.truncated || extra.truncated) && <p className="notice">⚠ O resultado foi limitado: há mais registros do que os mostrados.</p>}
+              {(data.truncated || extra.truncated) && <p className="notice">{t("⚠ O resultado foi limitado: há mais registros do que os mostrados.")}</p>}
               {error && <p className="state-error" role="alert">{error}</p>}
               {wave && <WaveList nodes={data.nodes} edges={data.edges} />}
               <fieldset className="legend">
-                <legend>Mostrar</legend>
+                <legend>{t("Mostrar")}</legend>
                 {types.map((label) => (
                   <label key={label}>
                     <input
@@ -183,7 +189,7 @@ export function GraphPage({ disasterId }: { disasterId: string }) {
                 <div>
                   <NodeDetails node={node} edges={edges} onExpand={expand} />
                   <div className="card node-list">
-                    <h2>Registros</h2>
+                    <h2>{t("Registros")}</h2>
                     {types.filter((label) => !hidden.includes(label)).map((label) => (
                       <details key={label} open={shown.length <= 40}>
                         <summary>{TYPES[label]!.label}</summary>
