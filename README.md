@@ -22,9 +22,13 @@ Sem `--dev`, os scripts usam só `docker-compose.yml` com o perfil `prod`, como 
 - `./update-data.sh` atualiza o schema do grafo e todas as fontes.
 - `./full-load-start.sh` faz os dois, nessa ordem.
 
+Em desenvolvimento, use `--dev` sempre, nos três scripts. Se uma fonte falhar, `update-data.sh` continua com as outras e termina com erro; o log diz qual falhou.
+
+Os scripts reconstroem as imagens que usam. Depois de atualizar o código, rode `./quick-start.sh` antes de `./update-data.sh`, que não troca a API no ar. A imagem `tools`, dos comandos manuais e dos testes, é reconstruída com `docker compose run --rm --build tools ...`.
+
 Em desenvolvimento, abra `http://127.0.0.1:8000`. Não há login, e a porta só aceita conexões da própria máquina.
 
-Repita `python -m mapatempo.graph_schema` sempre que o contêiner do PuppyGraph for **recriado**: ele volta sem schema, e `/api/v1/health` mostra `"graph": "unavailable"` até a carga. O schema sobrevive a um simples reinício.
+Repita `docker compose run --rm tools python -m mapatempo.graph_schema` sempre que o contêiner do PuppyGraph for **recriado**: ele volta sem schema, e `/api/v1/health` mostra `"graph": "unavailable"` até a carga. O schema sobrevive a um simples reinício.
 
 ## Carregar dados
 
@@ -146,9 +150,8 @@ docker compose run --rm tools python -m mapatempo.graph_schema
 ## Testes
 
 ```bash
-docker compose run --rm tools pytest             # usa um banco separado
-docker compose run --rm tools pytest -m graph    # usa o PuppyGraph e depois recarrega o schema original
-npm --prefix frontend ci && npm --prefix frontend test
+./test.sh             # backend, em um banco separado, e frontend (precisa de Node 22)
+./test.sh --graph     # inclui os testes do PuppyGraph: o grafo da aplicação fica fora do ar até o schema original voltar
 docker compose run --rm tools python -m tests.performance.measure     # cerca de 10 minutos
 ```
 
