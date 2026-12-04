@@ -1,7 +1,6 @@
 from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter
 
@@ -16,13 +15,10 @@ from mapatempo.api.models import (
     decode_cursor,
     encode_cursor,
 )
+from mapatempo.config import today
 from mapatempo.db import Db
 
 router = APIRouter()
-
-
-def today() -> date:
-    return datetime.now(ZoneInfo("America/Sao_Paulo")).date()
 
 
 @router.get("/alerts")

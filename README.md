@@ -140,7 +140,15 @@ Use o mesmo `-f docker-compose.yml` nos demais comandos de produção.
 
 ## Backup e restauração
 
-`infra/maintenance.sh DIRETORIO` grava o banco e os payloads, mantém 14 dias de bancos e apaga registros de acesso com mais de 180 dias. Copie o diretório para fora do servidor.
+`infra/maintenance.sh DIRETORIO` grava o banco e os payloads, mantém 14 dias de bancos e apaga registros de acesso e perguntas com mais de 180 dias. Copie o diretório para fora do servidor.
+
+Em produção, agende o script uma vez por dia no próprio servidor, por exemplo no `crontab -e` de um usuário que use o Docker:
+
+```cron
+0 3 * * * /opt/MapaTempo/infra/maintenance.sh /backups >> "$HOME/mapatempo-backup.log" 2>&1
+```
+
+Sem o agendamento, não há backup, e a retenção de 180 dias não é cumprida. A coleta de dados continua sob demanda.
 
 Para restaurar em um ambiente vazio, com o mesmo `.env`:
 

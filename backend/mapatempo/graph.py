@@ -2,6 +2,7 @@
 
 from datetime import UTC
 from functools import cache
+from itertools import islice
 from typing import Any
 
 from neo4j import Driver, GraphDatabase, Query
@@ -42,12 +43,15 @@ def run(text: str, **parameters: Any) -> list[dict[str, Any]]:
         raise GraphUnavailable(str(error)) from error
 
 
-def explore(text: str) -> tuple[list[str], list[list[Any]]]:
-    """Consulta já validada, escrita pelo modelo de IA: colunas e linhas, com os erros da consulta separados."""
+def explore(text: str, limit: int) -> tuple[list[str], list[list[Any]]]:
+    """Consulta já validada, escrita pelo modelo de IA: colunas e até `limit` linhas, e os erros da consulta à parte.
+
+    O corte vale na leitura porque o LIMIT da consulta não alcança tudo, como os ramos de um UNION.
+    """
     try:
         with driver().session() as session:
             result = session.run(Query(text, timeout=TIMEOUT_SECONDS))
-            columns, rows = list(result.keys()), [list(record.values()) for record in result]
+            columns, rows = list(result.keys()), [list(record.values()) for record in islice(result, limit)]
     except Neo4jError as error:
         raise QueryFailed(f"O grafo recusou a consulta: {(error.message or '')[:500]}") from error
     except (DriverError, OSError) as error:

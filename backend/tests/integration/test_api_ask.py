@@ -1,13 +1,14 @@
 import asyncio
 import json
 import threading
+from datetime import UTC, datetime
 from functools import partial
 
 import httpx
 import pytest
 from jsonschema import Draft202012Validator
 
-from mapatempo import graph
+from mapatempo import config, graph
 from mapatempo.ai import chat
 from mapatempo.api import ask
 from tests.contract import assert_matches, contract
@@ -43,7 +44,7 @@ def server(monkeypatch):
     for name in ("Client", "AsyncClient"):
         original = getattr(httpx, name)
         monkeypatch.setattr(chat.httpx, name, partial(original, transport=transport))
-    monkeypatch.setattr(graph, "explore", lambda text: (["municipio", "n"], [["Valinhos", 17]]))
+    monkeypatch.setattr(graph, "explore", lambda text, limit: (["municipio", "n"], [["Valinhos", 17]]))
     return queue, requests
 
 
@@ -86,7 +87,7 @@ def test_answer_comes_with_query_data_sources_and_is_logged(client, loaded, serv
 def test_bad_query_is_explained_to_the_model_and_never_runs(client, loaded, server, monkeypatch):
     queue, requests = server
     ran = []
-    monkeypatch.setattr(graph, "explore", lambda text: ran.append(text) or (["n"], []))
+    monkeypatch.setattr(graph, "explore", lambda text, limit: ran.append(text) or (["n"], []))
     queue += [call("MATCH (d:Disaster) DELETE d RETURN 1"), call(QUERY), {"content": "Não há registro."}]
     events = [e for e in stream(client) if e["type"] == "query"]
     assert "DELETE" in events[0]["error"]
@@ -94,6 +95,37 @@ def test_bad_query_is_explained_to_the_model_and_never_runs(client, loaded, serv
     assert "ERRO: DELETE" in sent(requests, 1)["messages"][-1]["content"]
     # Um resultado vazio não pode ser lido como "não ocorreu".
     assert "não que nada ocorreu" in sent(requests, 2)["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize(
+    "rows,shown",
+    [
+        ([["x" * 200]] * chat.MAX_ROWS, chat.RESULT_CHARS // 205),
+        # Uma linha só, como a de collect(), maior que o espaço do modelo.
+        ([["x" * (chat.RESULT_CHARS + 1)]], 0),
+    ],
+)
+def test_browser_gets_only_the_rows_the_model_saw(client, loaded, server, monkeypatch, rows, shown):
+    queue, requests = server
+    monkeypatch.setattr(graph, "explore", lambda text, limit: (["v"], rows[:limit]))
+    queue += [call(QUERY), {"content": "Resumo."}]
+    query = next(e for e in stream(client) if e["type"] == "query")
+    assert (len(query["rows"]), query["truncated"]) == (shown, True)
+    told = sent(requests)["messages"][-1]["content"]
+    assert f"{shown} linhas mostradas" in told and "Nenhuma linha" not in told
+
+
+def test_today_is_the_date_in_sao_paulo(client, loaded, server, monkeypatch):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2030, 1, 1, 2, 30, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr(config, "datetime", Clock)
+    queue, requests = server
+    queue.append({"content": "Sim."})
+    stream(client)
+    assert "Hoje é 2029-12-31." in sent(requests, 0)["messages"][0]["content"]
 
 
 def test_answer_without_data_is_marked(client, loaded, server):
@@ -230,7 +262,7 @@ def test_request_fits_each_provider(client, loaded, server, monkeypatch, url, ho
 def test_graph_failure_and_concurrent_question(client, loaded, server, monkeypatch):
     server[0].append(call(QUERY))
 
-    def down(_):
+    def down(*_):
         raise graph.GraphUnavailable("host interno")
 
     monkeypatch.setattr(graph, "explore", down)

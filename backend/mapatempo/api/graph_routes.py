@@ -1,16 +1,15 @@
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query
 
 from mapatempo import graph
 from mapatempo.api.models import EVENT_DAYS, check_period
+from mapatempo.config import ZONE
 
 router = APIRouter()
 
-ZONE = ZoneInfo("America/Sao_Paulo")
 Label = Literal[
     "Territory", "WeatherObservation", "WeatherAlert", "Disaster", "Damage", "EconomicLoss", "EconomicActivity",
     "Crop", "DataSource",
@@ -20,7 +19,7 @@ Label = Literal[
 def _window(start: date, end: date, year: int | None = None) -> dict[str, Any]:
     def instant(day: date) -> str:
         local = datetime(day.year, day.month, day.day, tzinfo=ZONE)
-        return local.astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%M:%S")
+        return local.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S")
 
     return {
         "start_day": start.isoformat(),

@@ -234,6 +234,15 @@ description: "Tarefas de implementação do piloto São Paulo"
 
 ---
 
+## Phase 11: Revisão de 2026-12-04
+
+**Purpose**: corrigir o que a auditoria achou fora do plano (research.md, R12 e R13). As duas tarefas são independentes.
+
+- [X] T081 [P] Documentar em `README.md`, na seção de produção, o agendamento diário de `infra/maintenance.sh` no host, com um exemplo de cron (`0 3 * * * /caminho/MapaTempo/infra/maintenance.sh /backups`) e o aviso de copiar `/backups` para fora do servidor (R12). Confirmar antes com o responsável que o R8 não se aplica ao backup
+- [X] T082 [P] Mover `ZONE` e `today()` para `backend/mapatempo/config.py` e importá-los em `backend/mapatempo/ingest/open_meteo.py`, `backend/mapatempo/ingest/inmet.py`, `backend/mapatempo/api/alerts.py` e `backend/mapatempo/api/graph_routes.py`, apagando as cópias (R13). `backend/tests/integration/test_api_alerts.py` e `backend/tests/integration/test_open_meteo.py` devem passar sem mudança. Fazer antes de T013 da feature 002, que então só importa `today`
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies

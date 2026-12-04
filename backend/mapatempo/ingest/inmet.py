@@ -5,19 +5,17 @@ Para aplicar uma regra nova ao que já foi coletado, execute app.rebuild_alerts(
 """
 
 import logging
-from datetime import datetime
 from typing import Any
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from psycopg.types.json import Jsonb
 
+from mapatempo.config import today
 from mapatempo.ingest.common import Fetcher, Payload, Run, SourceError, require, require_keys
 
 log = logging.getLogger("mapatempo.ingest")
 
 URL = "https://apiprevmet3.inmet.gov.br/avisos/ativos"
-ZONE = ZoneInfo("America/Sao_Paulo")
 FIELDS = ("id", "descricao", "severidade", "inicio", "fim", "geocodes", "poligono", "riscos", "instrucoes", "encerrado")
 
 
@@ -73,5 +71,5 @@ def ingest(run: Run, http: Fetcher, **_: Any) -> None:
     _recover(run)
     payload = http.get(URL)
     _load(run, run.save_raw(payload), payload)
-    today = datetime.now(ZONE).date()
-    run.set_coverage(today, today)
+    day = today()
+    run.set_coverage(day, day)

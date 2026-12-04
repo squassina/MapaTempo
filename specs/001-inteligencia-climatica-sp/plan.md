@@ -49,6 +49,8 @@ Verificado contra a [constituição](../../.specify/memory/constitution.md) v1.0
 | VII. Simplicidade e papéis definidos | Passa | Passa: PuppyGraph só consulta views; sem serviço de objetos nem orquestrador |
 | Segurança e privacidade | Passa | Passa com uma exceção justificada: TLS interno |
 
+**Revisão de 2026-12-04, após a auditoria**: os princípios I a VII continuam passando. A regra de backup regular em [Responsabilidades](#responsabilidades) não está cumprida, porque nada executa `infra/maintenance.sh`: a correção é o [R12](research.md#r12-agenda-do-backup-revisão-de-2026-12-04). O [R13](research.md#r13-um-só-fuso-local-no-backend-revisão-de-2026-12-04) reúne o fuso local em `config.py`, pelo princípio VII. Nenhuma mudança de contrato nem de modelo de dados.
+
 A constituição pede TLS também nas conexões internas, salvo justificativa. A exceção está em [Complexity Tracking](#complexity-tracking).
 
 ## Project Structure

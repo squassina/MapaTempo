@@ -1,6 +1,15 @@
 import os
 from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+# Fuso dos municípios e das fontes. O banco e os registros ficam em UTC.
+ZONE = ZoneInfo("America/Sao_Paulo")
+
+
+def today() -> date:
+    return datetime.now(ZONE).date()
 
 
 @dataclass(frozen=True)

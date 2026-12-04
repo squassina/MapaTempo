@@ -115,3 +115,19 @@
 - **SIDRA**: `raw` guarda 906.644 itens (208 MB), contando todas as culturas, até as combinações vazias. Os 18.060 indicadores e 26.099 registros agrícolas derivados têm os mesmos valores de antes. A coleta completa leva 2 minutos, e só a verificação, 13 segundos. Uma revisão do IBGE acrescenta uma cópia do ano revisado.
 - **JIT**: desligado para `app_rw`. A compilação custava 0,9 s por lote, contra 0,02 s de execução.
 - **Alternatives considered**: PuppyGraph direto sobre as tabelas `raw` (não separa colunas em nós e não filtra zeros); DuckDB sobre arquivos (segunda fonte de dados, sem PostGIS).
+
+## R12. Agenda do backup (revisão de 2026-12-04)
+
+- **Problema**: o plano pede "backup regular do banco e do volume de payloads", e `infra/maintenance.sh` faz o backup e o expurgo de 180 dias de `access_log` e `ask_log`. Nada, porém, executa o script. Sem uma pessoa lembrando, não há backup, e a retenção prometida no `README.md` não vale.
+- **Decision**: agendar `infra/maintenance.sh` no servidor, uma vez por dia, com um timer do systemd ou o cron do próprio host. A linha de exemplo fica no `README.md`, na seção de produção. O destino do backup deve ficar fora do servidor ou ser copiado para fora dele.
+- **Rationale**: o R8 descartou o agendamento da **coleta**, que gasta cota e depende de uma decisão de quando atualizar. O backup não tem essa decisão: ele só protege o que já existe. O agendamento fica no host porque o script chama `docker compose`, o que um contêiner não deve fazer.
+- **Alternatives considered**: um contêiner com cron no Compose (precisaria do socket do Docker, o que dá a ele controle total do host); manter manual (é o estado atual, que a auditoria apontou).
+- **Confirmado** pelo responsável em 2026-12-04: o R8 vale só para a coleta.
+
+## R13. Um só fuso local no backend (revisão de 2026-12-04)
+
+- **Problema**: `ZoneInfo("America/Sao_Paulo")` aparece em `ingest/open_meteo.py`, `ingest/inmet.py`, `api/alerts.py` e `api/graph_routes.py`. `today()` existe em `open_meteo.py` e `alerts.py`. A cópia que faltou em `ai/chat.py` causou o erro R2 da feature 002.
+- **Decision**: `ZONE` e `today()` ficam em `backend/mapatempo/config.py`, e os módulos os importam. Os testes continuam substituindo `today` no módulo que o usa, como em `test_api_alerts.py` e `test_open_meteo.py`.
+- **Limite**: o fuso continua escrito no SQL das migrações e em `api/alerts.py`, porque o SQL não importa Python. Isso é aceito: o SQL não calcula "hoje".
+- **Alternatives considered**: definir `TZ` na imagem (mudaria logs e conversões que são UTC de propósito); deixar como está (a próxima regra de data pode errar o fuso de novo).
+

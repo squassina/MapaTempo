@@ -8,12 +8,12 @@ A API recebe a pergunta, conversa com o serviço de IA configurado e oferece a e
 
 ## Technical Context
 
-Mesma base da feature 001, sem dependência nova: HTTPX fala com `/v1/chat/completions`. O contrato fica em [openapi.yaml](../001-inteligencia-climatica-sp/contracts/openapi.yaml), nas rotas `/ask` e `/ask/status`.
+Mesma base da feature 001, sem dependência nova: HTTPX fala com `/v1/chat/completions`. O contrato fica em [openapi.yaml](../001-inteligencia-climatica-sp/contracts/openapi.yaml), nas rotas `/ask` e `/ask/status`. Pesquisa: [research.md](research.md). Registro: [data-model.md](data-model.md). Validação: [quickstart.md](quickstart.md).
 
 | Limite | Valor |
 |---|---|
 | Consultas por pergunta | 6 |
-| Linhas por consulta | 100 |
+| Linhas por consulta | 100, contadas na leitura do resultado ([R1](research.md#r1-limite-de-linhas-por-consulta-fr-004)) |
 | Tempo por consulta | 10 s |
 | Tempo por pergunta | 10 min |
 | Saltos em caminho variável | 5 |
@@ -45,6 +45,8 @@ Verificado contra a [constituição](../../.specify/memory/constitution.md) v1.0
 | V e VI | Não se aplicam mudanças |
 | VII. Simplicidade | Passa: sem serviço nem dependência nova |
 | Segurança | Passa com as duas exceções abaixo |
+
+Revisão de 2026-12-04, após a auditoria: o FR-004 não passava, porque `UNION` e `collect()` escapavam do limite de linhas. Passa desde T012, que corta as linhas na leitura, com testes. R2 corrige a data de hoje nas instruções. R3 mantém uma pergunta por vez. Os demais resultados não mudam.
 
 ## Complexity Tracking
 

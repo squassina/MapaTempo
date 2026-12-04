@@ -9,7 +9,6 @@ import logging
 import re
 import time
 from collections.abc import AsyncIterator
-from datetime import date
 from typing import Any
 
 import httpx
@@ -18,7 +17,7 @@ from starlette.concurrency import run_in_threadpool
 
 from mapatempo import graph
 from mapatempo.ai.cypher import MAX_ROWS, InvalidQuery, edge_ends, labels_used, schema, validate
-from mapatempo.config import settings
+from mapatempo.config import settings, today
 
 log = logging.getLogger("mapatempo.ai")
 
@@ -154,7 +153,7 @@ def instructions(db: Connection) -> str:
         typologies=", ".join(typologies) or "nenhuma carregada",
         coverage="\n".join(lines),
         max_rows=MAX_ROWS,
-        today=date.today().isoformat(),
+        today=today().isoformat(),
     )
 
 
@@ -263,8 +262,15 @@ def _query(arguments: Any) -> dict[str, Any]:
         return event | {"error": "Argumentos inválidos. Envie um objeto JSON com o campo cypher.", "sources": []}
     try:
         event["cypher"] = validate(event["cypher"])
-        event["columns"], event["rows"] = graph.explore(event["cypher"])
-        event["truncated"] = len(event["rows"]) >= MAX_ROWS
+        event["columns"], rows = graph.explore(event["cypher"], MAX_ROWS)
+        # O navegador recebe as mesmas linhas que o modelo, para que a tabela sustente a resposta.
+        size = 0
+        for row in rows:
+            size += len(json.dumps(row, ensure_ascii=False, default=str)) + 1
+            if size > RESULT_CHARS:
+                break
+            event["rows"].append(row)
+        event["truncated"] = len(event["rows"]) < len(rows) or len(rows) >= MAX_ROWS
     except (InvalidQuery, graph.QueryFailed) as error:
         event["error"] = str(error)
     return event | {"sources": sources_of(event["cypher"])}
@@ -273,21 +279,15 @@ def _query(arguments: Any) -> dict[str, Any]:
 def _result_text(event: dict[str, Any]) -> str:
     if event["error"]:
         return f"ERRO: {event['error']}"
-    if not event["rows"]:
+    if not event["rows"] and not event["truncated"]:
         return (
             "Nenhuma linha. Confira nomes, datas e cobertura. Isso significa que não há registro na fonte, "
             "e não que nada ocorreu."
         )
     lines = [json.dumps(row, ensure_ascii=False, default=str) for row in event["rows"]]
-    shown, size = [], 0
-    for line in lines:
-        size += len(line) + 1
-        if size > RESULT_CHARS:
-            break
-        shown.append(line)
-    text = f"Colunas: {json.dumps(event['columns'], ensure_ascii=False)}\n" + "\n".join(shown)
-    if len(shown) < len(lines) or event["truncated"]:
-        text += f"\n(Resultado cortado: {len(shown)} linhas mostradas. Agregue ou filtre se precisar de todas.)"
+    text = f"Colunas: {json.dumps(event['columns'], ensure_ascii=False)}\n" + "\n".join(lines)
+    if event["truncated"]:
+        text += f"\n(Resultado cortado: {len(lines)} linhas mostradas. Agregue ou filtre se precisar de todas.)"
     return text
 
 

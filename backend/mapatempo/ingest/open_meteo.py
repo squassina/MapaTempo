@@ -6,29 +6,24 @@ app.load_weather. Para aplicar uma regra nova ao que já foi coletado, execute a
 
 import logging
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from psycopg.types.json import Jsonb
 
+from mapatempo.config import ZONE, today
 from mapatempo.ingest.common import Fetcher, Run, SourceError, SourceUnavailable, require, require_keys
 
 log = logging.getLogger("mapatempo.ingest")
 
 URL = "https://archive-api.open-meteo.com/v1/archive"
 MODEL = "era5_seamless"
-ZONE = ZoneInfo("America/Sao_Paulo")
 START = date(2023, 1, 1)
 RECENT_DAYS = 10
 # Até 14 dias e 10 variáveis, cada município conta como uma chamada na cota.
 CHUNK_DAYS = 14
 BATCH = 50
 DAILY_LIMIT, HOURLY_LIMIT, MINUTE_LIMIT = 8000, 4500, 500
-
-
-def today() -> date:
-    return datetime.now(ZONE).date()
 
 
 def _used(run: Run, interval: str) -> int:
