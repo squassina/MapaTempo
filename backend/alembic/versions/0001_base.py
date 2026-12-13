@@ -126,22 +126,29 @@ def upgrade() -> None:
         INSERT INTO app.source
             (id, name, kind, url, license, attribution, limitations, expected_interval)
         VALUES
-        ('ibge', 'IBGE: localidades e malhas', 'api', 'https://servicodados.ibge.gov.br/api/docs/', NULL,
-         'Fonte: IBGE',
+        ('ibge', 'IBGE: localidades e malhas', 'api', 'https://servicodados.ibge.gov.br/api/docs/',
+         'Instituto Brasileiro de Geografia e Estatística (IBGE). Disponibilização regida pela LAI, pelo Decreto nº 8.777/2016 e pela Lei nº 5.534/1968.',
+         'Instituto Brasileiro de Geografia e Estatística (IBGE)',
          'Malha de qualidade intermediária, adequada a mapas estaduais e não a limites de precisão.', '200 days'),
-        ('sidra', 'IBGE: SIDRA', 'api', 'https://apisidra.ibge.gov.br/', NULL, 'Fonte: IBGE/SIDRA',
+        ('sidra', 'IBGE: SIDRA', 'api', 'https://apisidra.ibge.gov.br/',
+         'Não há licença nominal anexada. Disponibilização regida pela Lei nº 12.527/2011, pelo Decreto nº 8.777/2016 e pela Lei nº 5.534/1968.',
+         'Instituto Brasileiro de Geografia e Estatística (IBGE) — SIDRA',
          'Cada indicador tem seu próprio ano de referência. Valores municipais não descrevem áreas menores.',
          '40 days'),
         ('atlas', 'Atlas Digital de Desastres no Brasil', 'dataset',
-         'https://atlasdigital.mdr.gov.br/paginas/downloads.xhtml', NULL,
-         'Fonte: Atlas Digital de Desastres no Brasil, Sedec/MIDR',
-         'Registros preenchidos pelos entes federados e sujeitos a erro. A fonte não informa a data de término, '
-         'e zero não distingue ausência de dano de valor não informado.', '9 days'),
+         'https://atlasdigital.mdr.gov.br/paginas/institucional.xhtml',
+         'É permitida a reprodução total ou parcial dos dados desta plataforma, desde que citada a fonte.',
+         'Atlas Digital de Desastres no Brasil — SEDEC/MIDR e CEPED/UFSC.',
+         'Registros preenchidos pelos entes federados e sujeitos a erro. Desastres cobrem 1991–2025; danos e prejuízos monetários cobrem 1995–2022. '
+         'A fonte não informa a data de término, e zero não distingue ausência de dano de valor não informado.', '9 days'),
         ('open_meteo', 'Open-Meteo: reanálise ERA5', 'api', 'https://open-meteo.com/en/docs/historical-weather-api',
          'CC BY 4.0', 'Dados meteorológicos por Open-Meteo.com, com base em Copernicus ERA5',
          'Estimativa de modelo em grade, para um ponto do município. Não é medição de estação e pode subestimar '
          'muito os extremos locais de chuva e vento.', '2 days'),
-        ('inmet', 'INMET: avisos meteorológicos', 'api', 'https://alertas2.inmet.gov.br/', NULL, 'Fonte: INMET',
+        ('inmet', 'INMET: dados meteorológicos e avisos', 'api', 'https://portal.inmet.gov.br/',
+         'Não há licença nominal anexada. Publicação integrada ao Plano de Dados Abertos do MAPA sob o Decreto nº 8.777/2016.',
+         'Instituto Nacional de Meteorologia (INMET) / Ministério da Agricultura e Pecuária (MAPA)',
+         'Estações automáticas fornecem dados brutos sem consistência ou validação. Registros seguem horário UTC. '
          'A fonte só publica avisos vigentes. Não há histórico anterior ao início da coleta, e avisos emitidos '
          'durante falhas de coleta podem faltar.', '3 hours');
     """)

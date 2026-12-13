@@ -1,5 +1,7 @@
 # MapaTempo
 
+Projeto pessoal e não comercial.
+
 Dashboard interno que relaciona clima, exposição e desastres registrados nos 645 municípios de São Paulo. Cada valor leva ao arquivo original da fonte. O sistema aponta possíveis associações e não afirma causa.
 
 - Especificação, plano e contratos: [specs/001-inteligencia-climatica-sp](specs/001-inteligencia-climatica-sp/)
@@ -180,4 +182,25 @@ Ao mudar o contrato da API, rode `npm --prefix frontend run types`.
 | Open-Meteo | reanálise ERA5 | Dados por [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0 |
 | INMET | avisos meteorológicos vigentes | Fonte: INMET |
 
-As licenças do IBGE, do Atlas e do INMET ainda não foram confirmadas, e a tela de origem informa isso.
+## Fontes de dados, termos de reuso e licenciamento
+
+*Última verificação documental: 13 de dezembro de 2026.*
+
+O **MapaTempo** integra dados públicos governamentais brasileiros sem redistribuir arquivos brutos proprietários. Conforme as diretrizes de governança de dados abertos federais (Lei nº 12.527/2011 — LAI e Decreto nº 8.777/2016), os termos específicos verificados em cada fonte são:
+
+1. **IBGE / SIDRA**
+   - **URLs oficiais:** https://sidra.ibge.gov.br/ | https://apisidra.ibge.gov.br/ | [Termos de Uso](https://www.ibge.gov.br/acesso-informacao/acoes-e-programas/politica-de-privacidade.html) | [PDA IBGE 2024–2025](https://www.ibge.gov.br/np_download/novoportal/documentos_institucionais/Plano_de_Dados_Abertos_IBGE_2024_2025.pdf)
+   - **Licença / Termos:** Não há licença nominal (ex.: Creative Commons) anexada às tabelas ou endpoints da API SIDRA. A disponibilização é regida pela Lei de Acesso à Informação (Lei nº 12.527/2011), pelo Decreto nº 8.777/2016 e pela Lei do Sigilo Estatístico (Lei nº 5.534/1968), com reprodução autorizada mediante citação da fonte.
+   - **Atribuição:** Instituto Brasileiro de Geografia e Estatística (IBGE) — SIDRA.
+
+2. **INMET (Instituto Nacional de Meteorologia / MAPA)**
+   - **URLs oficiais:** https://portal.inmet.gov.br/ | https://bdmep.inmet.gov.br/ | [Guia de Acesso](https://portal.inmet.gov.br/noticias/saiba-como-acessar-os-dados-meteorol%C3%B3gicos-dispon%C3%ADveis-no-site-do-inmet) | [PDA MAPA 2025–2027](https://www.gov.br/agricultura/pt-br/acesso-a-informacao/dadosabertos/pda-2025-2027)
+   - **Licença / Termos:** Não há licença nominal anexada aos conjuntos de dados meteorológicos. A publicação integra o Plano de Dados Abertos do MAPA (Decreto nº 8.777/2016) para uso público e pesquisa.
+   - **Restrições e ressalvas:** Conforme nota oficial do INMET, dados de estações automáticas são brutos (não passam por processo de consistência/validação), registros seguem horário UTC e o uso/aplicação dos dados é de responsabilidade exclusiva do usuário.
+   - **Atribuição:** Instituto Nacional de Meteorologia (INMET) / Ministério da Agricultura e Pecuária (MAPA).
+
+3. **Atlas Digital de Desastres no Brasil (SEDEC/MIDR e CEPED/UFSC)**
+   - **URLs oficiais:** https://atlasdigital.mdr.gov.br/ | [Página Institucional](https://atlasdigital.mdr.gov.br/paginas/institucional.xhtml)
+   - **Licença / Termos:** Cláusula explícita na página Institucional: *"É permitida a reprodução total ou parcial dos dados desta plataforma, desde que citada a fonte."* Os autores, a SEDEC/MIDR e o Banco Mundial não garantem a precisão das informações nem assumem responsabilidade por consequências de seu uso.
+   - **Restrições e ressalvas:** Registros de desastres cobrem 1991–2025 (via S2iD), enquanto valores monetários de danos e prejuízos restringem-se ao período 1995–2022 (corrigidos para dezembro de 2022).
+   - **Atribuição:** Atlas Digital de Desastres no Brasil — SEDEC/MIDR e CEPED/UFSC.
