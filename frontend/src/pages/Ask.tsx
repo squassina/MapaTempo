@@ -152,7 +152,7 @@ export function Ask() {
           <p className="notice">
             {!enabled && t("A IA não está configurada neste servidor. O restante do sistema funciona normalmente.")}
             {enabled && !reachable && t("⚠ O servidor de IA não está respondendo. Modelo configurado: {0}.", model)}
-            {enabled && reachable && t("✔ Modelo em uso: {0}. As perguntas são registradas com o seu usuário e enviadas, com os dados consultados, ao serviço de IA configurado pelo operador.", model)}
+            {enabled && reachable && t("✔ Modelo em uso: {0}. As perguntas são registradas, sem identificar você, e enviadas, com os dados consultados, ao serviço de IA configurado pelo operador.", model)}
           </p>
         )}
       </AsyncState>

@@ -682,7 +682,8 @@ evidência de necessidade.
 -   Segredos em variáveis protegidas ou secret manager; nunca no
     repositório.
 -   TLS em todas as conexões externas e internas.
--   Autenticação OIDC no dashboard.
+-   Autenticação OIDC no dashboard (retirada em 2026-12-29: o dashboard é
+    público).
 -   RBAC: administrador, analista, operador de campo e leitor.
 -   PuppyGraph acessível somente pela rede privada/backend.
 -   Aplicar permissões mínimas aos usuários de catálogo.

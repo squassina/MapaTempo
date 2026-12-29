@@ -2,6 +2,9 @@
 
 import logging
 import time
+from collections import Counter
+from contextlib import suppress
+from ipaddress import ip_address, ip_network
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
@@ -33,34 +36,59 @@ SECURITY_HEADERS = {
 app = FastAPI(title="MapaTempo", docs_url=None, redoc_url=None, openapi_url=None)
 
 
-def _log_access(user: str, request: Request, status: int, started: float) -> None:
+# Folga para o uso normal da interface, em que cada filtro faz cerca de dez pedidos.
+REQUESTS_PER_MINUTE = 300
+_requests: Counter[str] = Counter()
+_minute = 0
+
+
+def _over_limit(address: str) -> bool:
+    """Conta só em memória, por até um minuto: o endereço identifica a pessoa e não pode ser registrado.
+
+    shortcut: vale para um só processo da API; com vários, conte no proxy ou no banco.
+    """
+    global _minute
+    if (minute := int(time.monotonic() // 60)) != _minute:
+        _minute = minute
+        _requests.clear()
+    with suppress(ValueError):
+        # Quem tem IPv6 recebe uma rede /64 inteira, e trocaria de endereço a cada pedido.
+        if (ip := ip_address(address)).version == 6:
+            address = str(ip_network((ip, 64), strict=False))
+    _requests[address] += 1
+    return _requests[address] > REQUESTS_PER_MINUTE
+
+
+def _log_access(request: Request, status: int, started: float) -> None:
     with pool().connection() as conn:
         conn.execute(
-            """INSERT INTO app.access_log (user_email, method, path, query, status, duration_ms)
-               VALUES (%s, %s, %s, %s, %s, %s)""",
+            """INSERT INTO app.access_log (method, path, query, status, duration_ms)
+               VALUES (%s, %s, %s, %s, %s)""",
             [
-                user[:320], request.method, request.url.path[:500], request.url.query[:2000],
+                request.method, request.url.path[:500], request.url.query[:2000],
                 status, round((time.monotonic() - started) * 1000),
             ],
         )  # fmt: skip
 
 
 @app.middleware("http")
-async def identify_and_audit(request: Request, call_next):
-    """Em produção só o oauth2-proxy alcança a API, e ele define este cabeçalho."""
+async def limit_and_audit(request: Request, call_next):
     started = time.monotonic()
     path = request.url.path
-    user = request.headers.get("x-forwarded-email", "")
-    if path != HEALTH and not user and settings().require_user:
-        response = JSONResponse({"detail": "Autenticação necessária"}, 401)
+    is_api = path.startswith("/api/")
+    # Um pedido recusado não vai para o banco: registrar cada um ampliaria o abuso.
+    refused = is_api and _over_limit(request.client.host if request.client else "")
+    if refused:
+        message = "Muitos pedidos em pouco tempo. Espere um minuto e tente de novo."
+        response = JSONResponse({"detail": message}, 429, {"Retry-After": "60"})
     else:
         response = await call_next(request)
     response.headers.update(SECURITY_HEADERS)
-    if path.startswith("/api/"):
+    if is_api:
         response.headers.setdefault("Cache-Control", "no-store")
-        if path != HEALTH:
+        if path != HEALTH and not refused:
             try:
-                await run_in_threadpool(_log_access, user or "anônimo", request, response.status_code, started)
+                await run_in_threadpool(_log_access, request, response.status_code, started)
             except (DatabaseError, PoolTimeout):
                 log.exception("falha ao registrar o acesso a %s", path)
     return response

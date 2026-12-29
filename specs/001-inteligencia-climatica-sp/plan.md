@@ -6,7 +6,7 @@
 
 ## Summary
 
-Dashboard interno que relaciona clima, exposição e desastres registrados nos 645 municípios de São Paulo, com proveniência até o payload original. Conectores Python gravam em PostgreSQL/PostGIS. O PuppyGraph consulta views desse banco. Uma API FastAPI serve os dados e o frontend React.
+Dashboard público que relaciona clima, exposição e desastres registrados nos 645 municípios de São Paulo, com proveniência até o payload original. Conectores Python gravam em PostgreSQL/PostGIS. O PuppyGraph consulta views desse banco. Uma API FastAPI serve os dados e o frontend React.
 
 O cenário de referência é o desastre de 18/02/2023 em São Sebastião, presente no Atlas Digital com danos e prejuízos.
 
@@ -128,7 +128,7 @@ pessoa → CLI de ingestão → payload em disco → PostgreSQL/PostGIS (raw →
                                PuppyGraph          │
                                     └── FastAPI ───┘
                                            │
-                     Caddy (TLS) → oauth2-proxy (OIDC) → navegador
+                     Caddy (TLS) → navegador
 ```
 
 ### Carga pura
@@ -139,7 +139,7 @@ As quatro fontes de fatos (Atlas, Open-Meteo, INMET e SIDRA) são copiadas sem a
 
 - **SQL** atende mapa, séries, métricas, eventos e proveniência. **PuppyGraph** atende só `/graph/*`. Se ele cair, o restante continua.
 - O banco, o PuppyGraph e sua interface ficam na rede interna do Compose. Só o Caddy publica portas.
-- A API confia no cabeçalho de usuário porque, em produção, só o oauth2-proxy a alcança.
+- Não há login (constituição v2.0.0). A API aceita 300 pedidos por minuto e endereço IP, que fica só na memória. Ela confia no endereço informado pelo Caddy porque, em produção, só ele a alcança.
 - Há dois papéis no banco além do dono: `app_rw` para API e ingestão, e `puppygraph_ro` só para `graph`.
 - A instalação deve incluir backup regular do banco e do volume de payloads, com restauração testada.
 
@@ -160,7 +160,7 @@ Executar antes do restante, pois podem mudar o design.
 |---|---|---|---|
 | S1 | O PuppyGraph 1.21.0 lê views PostgreSQL, aceita parâmetros por Bolt, aplica o alias em arestas e respeita o usuário de leitura? | Os invariantes de [graph.md](contracts/graph.md) passam com dados de teste | Trocar as views por tabelas materializadas; usar cinco nomes de aresta |
 | S2 | O servidor final acessa `apiprevmet3.inmet.gov.br`? Qual é o fuso de `inicio` e `fim`? | Resposta 200 e fuso confirmado | Entregar sem alertas ao vivo e pedir acesso ao INMET. Não contornar o bloqueio |
-| S3 | O uso interno se enquadra como não comercial no Open-Meteo? | Confirmação do responsável pelo produto | Contratar o plano Professional ou usar ERA5 do Copernicus |
+| S3 | O site público, sem cobrança nem anúncios, se enquadra como não comercial no Open-Meteo? | Confirmação do responsável pelo produto | Contratar o plano Professional ou usar ERA5 do Copernicus |
 
 ## Ordem de entrega
 
@@ -169,7 +169,7 @@ Executar antes do restante, pois podem mudar o design.
 3. **História 3 (P2)**: SIDRA e exposição.
 4. **História 4 (P2)**: views, schema do grafo, rotas `/graph/*` e tela Grafo.
 5. **História 5 (P3)**: INMET, estado das fontes e tela Fontes.
-6. **Produção**: TLS, OIDC, backup e cenários do [quickstart](quickstart.md).
+6. **Produção**: TLS, backup e cenários do [quickstart](quickstart.md).
 
 ## Cobertura dos critérios de aceite do MVP (§14)
 

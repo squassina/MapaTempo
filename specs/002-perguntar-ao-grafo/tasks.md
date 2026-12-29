@@ -24,4 +24,4 @@ T012, T013 e T014 são independentes e podem ser feitas em paralelo. T012 e T013
 ## Dashboard público (2026-12-29)
 
 - [X] T016 [US1] Exigir a chave de IA do visitante com `REQUIRE_AI_KEY` (FR-011, FR-012), em `backend/mapatempo/ai/chat.py`, `backend/mapatempo/api/ask.py` e `frontend/src/pages/Ask.tsx`, com testes
-- [ ] T017 Retirar o oauth2-proxy e o usuário dos registros, e limitar as requisições por IP (constituição v2.0.0, FR-015 da feature 001)
+- [X] T017 Retirar o oauth2-proxy e o usuário dos registros, e limitar as requisições por IP (constituição v2.0.0, FR-015 da feature 001)

@@ -2,7 +2,7 @@
 
 Projeto pessoal e não comercial.
 
-Dashboard interno que relaciona clima, exposição e desastres registrados nos 645 municípios de São Paulo. Cada valor leva ao arquivo original da fonte. O sistema aponta possíveis associações e não afirma causa.
+Dashboard público que relaciona clima, exposição e desastres registrados nos 645 municípios de São Paulo. Cada valor leva ao arquivo original da fonte. O sistema aponta possíveis associações e não afirma causa.
 
 - Especificação, plano e contratos: [specs/001-inteligencia-climatica-sp](specs/001-inteligencia-climatica-sp/)
 - Princípios do projeto: [constituição](.specify/memory/constitution.md)
@@ -28,7 +28,7 @@ Em desenvolvimento, use `--dev` sempre, nos três scripts. Se uma fonte falhar, 
 
 Os scripts reconstroem as imagens que usam. Depois de atualizar o código, rode `./quick-start.sh` antes de `./update-data.sh`, que não troca a API no ar. A imagem `tools`, dos comandos manuais e dos testes, é reconstruída com `docker compose run --rm --build tools ...`.
 
-Em desenvolvimento, abra `http://127.0.0.1:8000`. Não há login, e a porta só aceita conexões da própria máquina.
+Em desenvolvimento, abra `http://127.0.0.1:8000`. A porta só aceita conexões da própria máquina.
 
 Um contêiner **recriado** do PuppyGraph volta sem schema. O serviço `graph-schema` o carrega a cada `docker compose up` completo, e até lá `/api/v1/health` mostra `"graph": "unavailable"`. Se continuar assim, veja `docker compose logs graph-schema` e repita `docker compose run --rm tools python -m mapatempo.graph_schema`. O schema sobrevive a um simples reinício.
 
@@ -129,14 +129,16 @@ Mudanças feitas no grafo pela interface se perdem na próxima carga do `puppygr
 
 ## Produção
 
-1. Preencha a segunda parte do `.env` (domínio e OIDC). No provedor, registre `https://DOMINIO/oauth2/callback`.
-2. Suba sem o arquivo de desenvolvimento. O `-f` é obrigatório: sem ele, a API também abriria a porta local sem login.
+1. Preencha `DOMAIN` no `.env`. O site é público, sem login.
+2. Suba sem o arquivo de desenvolvimento. O `-f` é obrigatório: sem ele, valeriam as opções de desenvolvimento, como usar a sua chave de IA para todos.
 
    ```bash
    docker compose -f docker-compose.yml --profile prod up -d --build
    ```
 
-3. Confira: só o Caddy publica portas (`docker compose ps`), e abrir o endereço sem sessão leva ao login.
+3. Confira: só o Caddy publica portas (`docker compose ps`), e **Perguntar** pede a chave do visitante.
+
+Cada endereço IP pode fazer 300 pedidos por minuto à API. O IP fica só na memória e não é registrado. Se houver outro proxy ou CDN na frente do Caddy, configure `trusted_proxies` nele; sem isso, todos os visitantes contam como um só.
 
 Use o mesmo `-f docker-compose.yml` nos demais comandos de produção.
 

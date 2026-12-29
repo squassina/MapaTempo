@@ -19,7 +19,7 @@ docker compose up -d --wait puppygraph api
 docker compose run --rm tools python -m mapatempo.graph_schema
 ```
 
-Em desenvolvimento, a API e o frontend ficam em `http://127.0.0.1:8000`, sem login. Essa porta e o alvo de desenvolvimento da imagem vêm de `docker-compose.override.yml`, carregado automaticamente. Em produção, `docker compose -f docker-compose.yml --profile prod up -d` ignora esse arquivo e acrescenta Caddy e oauth2-proxy. Assim, a API não publica porta.
+Em desenvolvimento, a API e o frontend ficam em `http://127.0.0.1:8000`, sem login. Essa porta e o alvo de desenvolvimento da imagem vêm de `docker-compose.override.yml`, carregado automaticamente. Em produção, `docker compose -f docker-compose.yml --profile prod up -d` ignora esse arquivo e acrescenta o Caddy. Assim, a API não publica porta.
 
 ## Carregar o cenário de referência
 
@@ -72,4 +72,4 @@ Ambiente: máquina de desenvolvimento, com o PuppyGraph limitado a 5 GB e dados 
 | 11 | Passou, com a falha simulada por um endereço inacessível |
 | SC-006 | Passou: p95 máximo de 0,32 s sem grafo e de 1,25 s com grafo, com 4,7 milhões de observações sintéticas e uma requisição por vez. Uso simultâneo não foi medido |
 | SC-001 | **Pendente**: exige um analista real |
-| Produção | Login OIDC, domínio não autorizado (403), cabeçalho falso e restauração de backup testados com um provedor de identidade de teste. **Pendente** com o domínio e o provedor reais |
+| Produção | Restauração de backup testada. O login testado nesta data foi retirado em 2026-12-29. **Pendente** com o domínio real |

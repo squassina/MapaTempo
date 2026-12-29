@@ -293,7 +293,7 @@ def test_cancelling_stops_the_model_and_frees_the_queue(client, loaded, server, 
     monkeypatch.setattr(chat, "_complete", endless)
 
     async def ask_and_give_up():
-        events = ask._events(ask.Ask(question="x"), "ana")
+        events = ask._events(ask.Ask(question="x"))
         assert (await anext(events))["type"] == "thinking"
         task = asyncio.ensure_future(anext(events))
         await asyncio.sleep(0.05)
