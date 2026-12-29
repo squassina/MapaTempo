@@ -79,7 +79,7 @@ def coverage(db: Connection, source_id: str) -> Coverage:
     row = db.execute(
         f"""SELECT s.coverage_start, s.coverage_end, max(r.finished_at) AS last_success_at
            FROM app.source s LEFT JOIN app.ingestion_run r ON r.source_id = s.id AND {COMPLETED}
-           WHERE s.id = %s GROUP BY s.id""",
+           WHERE s.id = %s GROUP BY s.id""",  # noqa: S608  # COMPLETED é fixo
         [source_id],
     ).fetchone()
     return Coverage(

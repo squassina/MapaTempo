@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 
 # Fuso dos municípios e das fontes. O banco e os registros ficam em UTC.
 ZONE = ZoneInfo("America/Sao_Paulo")
+# Reanálise pedida ao Open-Meteo e mostrada nas séries.
+WEATHER_MODEL = "era5_seamless"
 
 
 def today() -> date:

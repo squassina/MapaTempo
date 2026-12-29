@@ -84,7 +84,7 @@ def summary(
         )  # fmt: skip
 
     counts = db.execute(
-        SELECTED
+        SELECTED  # noqa: S608  # SELECTED é fixo
         + """SELECT count(*) AS total, count(*) FILTER (WHERE recognition_status = 'recognized') AS recognized,
                 count(DISTINCT ibge_code) AS municipalities,
                 (array_agg(id ORDER BY started_on DESC))[:101] AS ids,
@@ -118,9 +118,9 @@ def summary(
         )  # fmt: skip
     for key, label, table, condition, column, unit, note in IMPACTS:
         row = db.execute(
-            SELECTED
+            SELECTED  # noqa: S608  # tabela, coluna e filtro vêm de IMPACTS
             + f"""SELECT sum(c.{column}) AS value, max(c.price_base) AS price_base, array_agg(c.id) AS ids
-                  FROM selected JOIN app.{table} c ON c.disaster_id = selected.id WHERE {condition}""",
+                  FROM selected JOIN app.{table} c ON c.disaster_id = selected.id WHERE {condition}""",  # noqa: S608  # tabela, coluna e filtro vêm de IMPACTS
             params,
         ).fetchone()
         base = row["price_base"] if unit == "BRL" else None

@@ -4,8 +4,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 
 from mapatempo.api.models import SERIES_DAYS, IbgeCode, check_municipality, check_period, coverage
+from mapatempo.config import WEATHER_MODEL
 from mapatempo.db import Db
-from mapatempo.ingest.open_meteo import MODEL
 
 router = APIRouter()
 
@@ -33,7 +33,7 @@ def series(
         for r in db.execute(
             """SELECT id, variable, local_date, value FROM app.weather_observation
                WHERE ibge_code = %s AND variable = ANY(%s) AND local_date BETWEEN %s AND %s AND model = %s""",
-            [ibge_code, wanted, start, end, MODEL],
+            [ibge_code, wanted, start, end, WEATHER_MODEL],
         )
     }
     days = [start + timedelta(n) for n in range((end - start).days + 1)]
@@ -41,7 +41,7 @@ def series(
         {
             "variable": name,
             "unit": variables[name]["unit"],
-            "model": MODEL,
+            "model": WEATHER_MODEL,
             "resolution_km": variables[name]["resolution_km"],
             "evidence_class": "estimated",
             "limitations": limitations,

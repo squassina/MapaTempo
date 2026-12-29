@@ -83,7 +83,11 @@ def no_external_http(request, monkeypatch):
     def blocked(self, request):
         raise AssertionError(f"Teste tentou acessar a rede: {request.url}")
 
+    async def blocked_async(self, request):
+        blocked(self, request)
+
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", blocked)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", blocked_async)
 
 
 def fixture(path: str) -> bytes:

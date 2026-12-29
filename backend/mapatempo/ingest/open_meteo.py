@@ -11,13 +11,12 @@ from typing import Any
 
 from psycopg.types.json import Jsonb
 
-from mapatempo.config import ZONE, today
+from mapatempo.config import WEATHER_MODEL, ZONE, today
 from mapatempo.ingest.common import Fetcher, Run, SourceError, SourceUnavailable, require, require_keys
 
 log = logging.getLogger("mapatempo.ingest")
 
 URL = "https://archive-api.open-meteo.com/v1/archive"
-MODEL = "era5_seamless"
 START = date(2023, 1, 1)
 RECENT_DAYS = 10
 # Até 14 dias e 10 variáveis, cada município conta como uma chamada na cota.
@@ -76,11 +75,11 @@ def _fetch(run: Run, http: Fetcher, points: list[dict], start: date, end: date, 
         "start_date": start.isoformat(),
         "end_date": end.isoformat(),
         "daily": ",".join(units),
-        "models": MODEL,
+        "models": WEATHER_MODEL,
         "timezone": str(ZONE),
     }
     payload = http.get(URL, params, timeout=60)
-    raw_id = run.save_raw(payload, params | {"weight": len(points)}, MODEL)
+    raw_id = run.save_raw(payload, params | {"weight": len(points)}, WEATHER_MODEL)
     body = payload.json()
     locations = _locations(body, points, units, start, end)
     with run.transaction():

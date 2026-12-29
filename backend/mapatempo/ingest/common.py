@@ -252,7 +252,7 @@ class Run:
                     ON CONFLICT (source_id, rule, raw_locator, md5(detail)) WHERE resolved_at IS NULL
                     DO UPDATE SET ingestion_run_id = EXCLUDED.ingestion_run_id, raw_record_id = EXCLUDED.raw_record_id
                     RETURNING severity)
-                SELECT count(*) AS n FROM seen WHERE severity = 'error'""",
+                SELECT count(*) AS n FROM seen WHERE severity = 'error'""",  # noqa: S608  # a view é fixa em cada conector
             [self.source, self.id, *([raw_id] if raw_id else [])],
         ).fetchone()["n"]
         self.counts["rows_rejected"] += errors
