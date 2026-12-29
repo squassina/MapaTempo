@@ -47,7 +47,12 @@ function QueryCard({ query, position }: { query: Query; position: number }) {
   return (
     <div className="card">
       <h3>{t(query.error ? "Consulta {0}, recusada" : query.rows.length === 1 ? "Consulta {0}: {1} linha" : "Consulta {0}: {1} linhas", position, query.rows.length)}</h3>
-      {query.error && <p className="state-error">{query.error}</p>}
+      {query.error && (
+        <>
+          <p className="state-error">{t("A consulta escrita pela IA não pôde ser executada e não trouxe dados.")}</p>
+          <details><summary>{t("Ver erro")}</summary><code>{query.error}</code></details>
+        </>
+      )}
       {!query.error && query.rows.length === 0 && <p className="state">{t("Nenhum registro na fonte para esta consulta. Isso não prova que nada ocorreu.")}</p>}
       {query.rows.length > 0 && (
         <div className="scroll">

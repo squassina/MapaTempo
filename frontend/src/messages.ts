@@ -270,6 +270,7 @@ export const messages = {
   "Quais culturas são produzidas nos municípios com registro de estiagem desde 2020?": ["Which crops are produced in municipalities with recorded droughts since 2020?", "¿Qué cultivos se producen en los municipios con registro de sequía desde 2020?"],
   "registro {0}": ["record {0}", "registro {0}"],
   "Consulta {0}, recusada": ["Query {0}, rejected", "Consulta {0}, rechazada"],
+  "A consulta escrita pela IA não pôde ser executada e não trouxe dados.": ["The query written by the AI could not be run and returned no data.", "La consulta escrita por la IA no pudo ejecutarse y no devolvió datos."],
   "Consulta {0}: {1} linha": ["Query {0}: {1} row", "Consulta {0}: {1} fila"],
   "Consulta {0}: {1} linhas": ["Query {0}: {1} rows", "Consulta {0}: {1} filas"],
   "Nenhum registro na fonte para esta consulta. Isso não prova que nada ocorreu.": ["No records at the source for this query. This does not prove that nothing occurred.", "Ningún registro en la fuente para esta consulta. Esto no prueba que no haya ocurrido nada."],
