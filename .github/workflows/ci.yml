@@ -20,6 +20,9 @@ jobs:
     defaults: {run: {working-directory: backend}}
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Migrações publicadas não mudam
+        run: ../infra/check-migrations.sh
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
       - run: uv run ruff check .

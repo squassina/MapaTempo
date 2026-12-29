@@ -27,7 +27,8 @@ FROM base AS dev
 RUN uv sync --frozen
 COPY backend/tests ./tests
 COPY specs/001-inteligencia-climatica-sp/contracts ./contracts
-ENV CONTRACT_PATH=/app/contracts/openapi.yaml PYTHONDONTWRITEBYTECODE=1
+COPY frontend/src/messages.ts ./contracts/messages.ts
+ENV CONTRACT_PATH=/app/contracts/openapi.yaml MESSAGES_PATH=/app/contracts/messages.ts PYTHONDONTWRITEBYTECODE=1
 USER app
 
 FROM base AS prod
