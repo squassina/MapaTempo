@@ -62,7 +62,7 @@ def evidence(db: Db, fact_type: FactType, fact_id: UUID) -> dict[str, Any]:
                 f.quality_status, f.evidence_class, {period} AS valid_period, r.url, r.release_version,
                 s.id AS source_id, s.name, s.license, s.attribution, s.limitations
             FROM app.{table} f JOIN app.raw_record r ON r.id = f.raw_record_id JOIN app.source s ON s.id = f.source_id
-            WHERE f.id = %s""",
+            WHERE f.id = %s""",  # noqa: S608  # tabela e período vêm de FACTS
         [fact_id],
     ).fetchone()
     if not row:

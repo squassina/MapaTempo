@@ -27,12 +27,12 @@ def status(db: Db) -> list[dict[str, Any]]:
                 ORDER BY started_at DESC LIMIT 1) last ON true
             LEFT JOIN LATERAL (SELECT max(finished_at) AS at FROM app.ingestion_run r
                 WHERE r.source_id = s.id AND {COMPLETED}) done ON true
-            ORDER BY s.name"""
+            ORDER BY s.name"""  # noqa: S608  # COMPLETED é fixo
     ).fetchall()
     covered = {
         source: db.execute(
             f"""SELECT count(*) AS n FROM app.territory t WHERE t.territory_type = 'municipality'
-                AND EXISTS (SELECT FROM app.{table} f WHERE f.ibge_code = t.ibge_code)"""
+                AND EXISTS (SELECT FROM app.{table} f WHERE f.ibge_code = t.ibge_code)"""  # noqa: S608  # a tabela vem de TABLES
         ).fetchone()["n"]
         for source, table in TABLES.items()
     }

@@ -43,7 +43,7 @@ def measure() -> bool:
     from mapatempo.db import pool
 
     client = TestClient(app)
-    chooser = random.Random(1)  # noqa: S311
+    chooser = random.Random(1)
     with pool().connection() as conn:
         codes = [r["ibge_code"] for r in conn.execute("SELECT ibge_code FROM app.territory WHERE parent_code = '35'")]
         events = [r["id"] for r in conn.execute("SELECT id FROM app.disaster_record WHERE started_on >= '2023-01-01'")]

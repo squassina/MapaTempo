@@ -31,15 +31,19 @@ line-length = 120
 target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "S"]
-# S608: o SQL montado usa só identificadores fixos; valores vão sempre como parâmetros.
-ignore = ["S608"]
+select = ["E", "F", "I", "B", "UP", "S", "DTZ", "TID251", "RUF100"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"mapatempo.ingest".msg = "A coleta roda fora da API. Mova o que as duas usam para mapatempo/config.py ou para o banco."
 
 [tool.ruff.lint.isort]
 known-third-party = ["alembic"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S"]
+"tests/**" = ["S", "TID251"]
+"mapatempo/ingest/**" = ["TID251"]
+# Migrações publicadas não mudam, nem para receber um noqa, e não recebem valores de fora.
+"alembic/versions/**" = ["S608"]
 
 [dependency-groups]
 dev = [
