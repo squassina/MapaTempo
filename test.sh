@@ -15,5 +15,6 @@ npm --prefix frontend ci --no-audit --no-fund
 cp frontend/src/api/schema.d.ts "$types"
 npm --prefix frontend run types
 diff "$types" frontend/src/api/schema.d.ts
+npm --prefix frontend run lint
 npm --prefix frontend test
 npm --prefix frontend run build

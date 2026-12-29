@@ -5,7 +5,7 @@ import { EventTable } from "../components/EventTable";
 import { ExposurePanel } from "../components/ExposurePanel";
 import { FilterBar } from "../components/FilterBar";
 import { MetricCard } from "../components/MetricCard";
-import { type MapData, TerritoryMap } from "../components/TerritoryMap";
+import { TerritoryMap } from "../components/TerritoryMap";
 import { WeatherChart } from "../components/WeatherChart";
 import { useFilters } from "../filters";
 import { t } from "../i18n";
@@ -20,7 +20,7 @@ export function Dashboard() {
   const summary = useApi("/dashboard/summary", { ...filters });
   const longPeriod = daysBetween(start, end) > MAX_SERIES_DAYS;
   const series = useApi("/weather/series", code && !longPeriod ? { ibge_code: code, start, end } : null);
-  const municipalities = (map.data as MapData | undefined)?.features.map((f) => f.properties) ?? [];
+  const municipalities = map.data?.features.map((f) => f.properties) ?? [];
   const place = municipalities.find((m) => m.ibge_code === code)?.name ?? (code ? code : t("Estado de São Paulo"));
 
   return (
@@ -32,7 +32,7 @@ export function Dashboard() {
           <h2>{t("Desastres registrados por município")}</h2>
           <AsyncState result={map}>
             {(data) => (
-              <TerritoryMap data={data as unknown as MapData} selected={code} start={start} end={end} onSelect={(ibge_code) => setFilters({ ibge_code })} />
+              <TerritoryMap data={data} selected={code} start={start} end={end} onSelect={(ibge_code) => setFilters({ ibge_code })} />
             )}
           </AsyncState>
         </div>

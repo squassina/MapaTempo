@@ -3,14 +3,10 @@ import { type GeoJSONSource, Map as MapLibre, NavigationControl, Popup, ScaleCon
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import type { Coverage } from "../api/client";
+import type { MapData } from "../api/client";
 import { t } from "../i18n";
 import { coverageGap, formatInstant, SOURCES } from "../labels";
-
-export interface MapData {
-  features: { properties: { ibge_code: string; name: string; disaster_count: number | null } }[];
-  coverage: Coverage;
-}
+import { token } from "./Chart";
 
 interface Props {
   data: MapData;
@@ -30,7 +26,6 @@ const CLASSES = [
   { from: 6, label: t("6 ou mais"), token: "--map-3" },
 ];
 const BOUNDS: [[number, number], [number, number]] = [[-53.2, -25.4], [-44.1, -19.7]];
-const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888";
 
 export function countText(count: number | null): string {
   if (count === null) return t("Sem cobertura da fonte");
@@ -123,7 +118,7 @@ export function TerritoryMap({ data, selected, start, end, onSelect }: Props) {
   }, []);
 
   useEffect(() => {
-    if (ready) map.current?.getSource<GeoJSONSource>("municipalities")?.setData(data as unknown as FeatureCollection);
+    if (ready) map.current?.getSource<GeoJSONSource>("municipalities")?.setData(data as unknown as FeatureCollection); // O contrato não descreve a geometria.
   }, [ready, data]);
   useEffect(() => {
     if (ready) map.current?.setFilter("selected", ["==", ["get", "ibge_code"], selected ?? ""]);

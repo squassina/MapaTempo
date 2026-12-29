@@ -34,14 +34,14 @@ export const map = {
   })),
 };
 
-/** Responde pela rota mais específica e guarda os endereços pedidos. Um `Error` vira resposta 503. */
+/** Responde pela rota mais específica e guarda os endereços pedidos. Um `Error` vira resposta 503, e uma promessa atrasa a resposta. */
 export function mockApi(routes: Record<string, unknown>): string[] {
   const calls: string[] = [];
   const order = Object.keys(routes).sort((a, b) => b.length - a.length);
   vi.stubGlobal("fetch", async (url: string) => {
     calls.push(url);
     const route = order.find((r) => url.startsWith(`/api/v1${r}`));
-    const body = route ? routes[route] : undefined;
+    const body = route ? await routes[route] : undefined;
     if (body instanceof Error) return new Response(JSON.stringify({ detail: body.message }), { status: 503 });
     return new Response(JSON.stringify(body ?? { detail: "rota sem resposta no teste" }), { status: body === undefined ? 404 : 200 });
   });

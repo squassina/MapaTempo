@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { type DisasterEvent, get, useApi } from "../api/client";
+import { type DisasterEvent, useApi, useMore } from "../api/client";
 import type { Filters } from "../filters";
 import { t, tr } from "../i18n";
 import { coverageGap, formatCoverage, formatDate, formatInstant, SOURCES } from "../labels";
@@ -9,12 +8,10 @@ import { OriginButton } from "./ProvenancePanel";
 
 export function EventTable({ filters }: { filters: Filters }) {
   const result = useApi("/events", { ...filters });
-  const [more, setMore] = useState<{ items: DisasterEvent[]; cursor: string | null } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    setMore(null);
-    setError(null);
-  }, [result.data]);
+  const { value: more, error, loading, load } = useMore("/events", result.data, null as { items: DisasterEvent[]; cursor: string | null } | null, (previous, page) => ({
+    items: [...(previous?.items ?? []), ...page.items],
+    cursor: page.next_cursor,
+  }));
 
   return (
     <AsyncState
@@ -52,17 +49,7 @@ export function EventTable({ filters }: { filters: Filters }) {
               </table>
             </div>
             {cursor && (
-              <button
-                type="button"
-                onClick={() =>
-                  get("/events", { ...filters, cursor }).then(
-                    (page) => setMore({ items: [...(more?.items ?? []), ...page.items], cursor: page.next_cursor }),
-                    (reason: Error) => setError(reason.message),
-                  )
-                }
-              >
-                {t("Carregar mais")}
-              </button>
+              <button type="button" disabled={loading || result.loading} onClick={() => load({ ...filters, cursor })}>{t("Carregar mais")}</button>
             )}
             {error && <p className="state-error" role="alert">{error}</p>}
             <small>{t("Fonte: {0}, coletado em {1}.", SOURCES.atlas, formatInstant(data.coverage.last_success_at))}</small>

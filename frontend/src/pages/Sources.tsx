@@ -3,6 +3,7 @@ import { AsyncState } from "../components/AsyncState";
 import { t, tr } from "../i18n";
 import { formatCoverage, formatInstant, formatNumber } from "../labels";
 
+const MUNICIPALITIES = 645;
 const STATUS: Record<string, string> = {
   running: t("◷ Em execução"),
   succeeded: t("✔ Concluída"),
@@ -40,7 +41,7 @@ export function Sources() {
                       <td>{source.last_success_at ? formatInstant(source.last_success_at) : t("nenhum")}</td>
                       <td>{source.is_late ? t("⚠ Desatualizada") : t("✔ Em dia")}</td>
                       <td>{source.coverage.from ? formatCoverage(source.coverage) : t("não se aplica ou ainda não coletada")}</td>
-                      <td className="number">{source.municipalities_covered == null ? t("não se aplica") : t("{0} de {1}", formatNumber(source.municipalities_covered), 645)}</td>
+                      <td className="number">{source.municipalities_covered == null ? t("não se aplica") : t("{0} de {1}", formatNumber(source.municipalities_covered), MUNICIPALITIES)}</td>
                       <td className="number">{formatNumber(source.open_issues)}</td>
                     </tr>
                   ))}
