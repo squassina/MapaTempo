@@ -42,7 +42,7 @@ Estados: `running` → `succeeded`, `partial` ou `failed`.
 ### raw_record
 `id`, `source_id`, `ingestion_run_id`, `url`, `request_params` (jsonb, sem segredos), `sha256`, `storage_path`, `content_type`, `size_bytes`, `release_version`, `source_updated_at`, `retrieved_at`.
 
-Uma linha por resposta ou arquivo. Payloads idênticos compartilham o arquivo em disco. O arquivo é gravado antes da transformação e nunca é alterado. Esta tabela cobre também o papel de `dataset_release`.
+Uma linha por resposta ou arquivo. Payloads idênticos compartilham o arquivo em disco. O arquivo é gravado antes da transformação e nunca é alterado. O papel `app_rw` não pode alterar nem apagar linhas (migração 0013). Esta tabela cobre também o papel de `dataset_release`.
 
 ### data_quality_issue
 `id`, `source_id`, `ingestion_run_id`, `raw_record_id`, `raw_locator`, `rule`, `severity` (`warning`, `error`), `detail`, `created_at`, `resolved_at`.
@@ -75,7 +75,7 @@ Uma linha por município e bloco de até 14 dias, com o trecho da resposta sem a
 Derivada de `raw.open_meteo_daily` pela view `app.open_meteo_value`. É uma tabela, e não uma view materializada, para que cada lote atualize só os seus dias: a função `app.load_weather` é a única que grava nela. Para aplicar uma regra nova ao que já foi coletado, o dono do banco executa `SELECT app.rebuild_weather()`, que refaz a tabela inteira a partir de `raw`.
 
 - Chave natural: (`source_id`, `ibge_code`, `variable`, `local_date`, `model`). O `id` é derivado dela. Vale a coleta mais recente.
-- `evidence_class = estimated` para reanálise.
+- `evidence_class = estimated` para reanálise, garantido por `CHECK`.
 - Unidades: mm, °C e km/h. A resposta é rejeitada se a fonte declarar outra unidade.
 - Limites físicos, em `weather_variable`: chuva de 0 a 2.000 mm, temperatura de −30 a 60 °C e vento de 0 a 400 km/h. Fora deles, a linha é mantida como `suspect`, e `app.open_meteo_issue` gera um `warning`.
 - Nulos no fim da série, nos 10 dias anteriores ao pedido, ainda não foram publicados: não são gravados. Os demais nulos são `not_available`.
