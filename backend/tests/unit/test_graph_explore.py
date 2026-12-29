@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 
 from mapatempo import graph
@@ -43,3 +45,13 @@ def test_missing_schema_is_not_read_as_missing_records(monkeypatch):
         graph.find("Disaster", "x")
     with pytest.raises(graph.GraphUnavailable):
         graph.explore("MATCH (d:Disaster) RETURN count(d) AS n", 100)
+
+
+def test_too_many_queries_at_once_fail_instead_of_piling_up(monkeypatch):
+    monkeypatch.setattr(graph, "_slots", threading.BoundedSemaphore(1))
+    monkeypatch.setattr(graph, "WAIT_SECONDS", 0.01)
+    monkeypatch.setattr(graph, "driver", lambda: type("Driver", (), {"session": lambda self: Session([])})())
+    with graph._session(), pytest.raises(graph.GraphUnavailable):
+        graph.run("MATCH (n:Disaster) RETURN n")
+    with graph._session():
+        pass  # A vaga volta depois do uso.

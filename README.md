@@ -138,7 +138,9 @@ Mudanças feitas no grafo pela interface se perdem na próxima carga do `puppygr
 
 3. Confira: só o Caddy publica portas (`docker compose ps`), e **Perguntar** pede a chave do visitante.
 
-Cada endereço IP pode fazer 300 pedidos por minuto à API. O IP fica só na memória e não é registrado. Se houver outro proxy ou CDN na frente do Caddy, configure `trusted_proxies` nele; sem isso, todos os visitantes contam como um só.
+Cada endereço IP pode fazer 300 pedidos por minuto à API, com até 4 pedidos e 2 perguntas ao mesmo tempo. Pessoas atrás do mesmo IP, como em um escritório, dividem esses limites. O site inteiro faz até 5 consultas simultâneas ao grafo. O IP fica só na memória e não é registrado. Se houver outro proxy ou CDN na frente do Caddy, configure `trusted_proxies` nele; sem isso, todos os visitantes contam como um só.
+
+Isso não protege contra um ataque distribuído, de milhares de endereços. Antes de divulgar o site, coloque uma proteção na frente, como o Cloudflare, e aceite no firewall só os endereços dela. Ela abre o HTTPS, então a chave de IA dos visitantes passa por ela: avise isso na tela **Perguntar**.
 
 Use o mesmo `-f docker-compose.yml` nos demais comandos de produção.
 

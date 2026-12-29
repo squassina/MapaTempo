@@ -293,7 +293,7 @@ def test_cancelling_stops_the_model_and_frees_the_queue(client, loaded, server, 
     monkeypatch.setattr(chat, "_complete", endless)
 
     async def ask_and_give_up():
-        events = ask._events(ask.Ask(question="x"))
+        events = ask._events(ask.Ask(question="x"), "203.0.113.1")
         assert (await anext(events))["type"] == "thinking"
         task = asyncio.ensure_future(anext(events))
         await asyncio.sleep(0.05)
@@ -304,6 +304,7 @@ def test_cancelling_stops_the_model_and_frees_the_queue(client, loaded, server, 
     asyncio.run(ask_and_give_up())
     assert stopped.is_set()
     assert not ask._busy.locked()
+    assert not ask._asking
     assert loaded.execute("SELECT error FROM app.ask_log").fetchone()["error"] == "cancelada"
 
 
@@ -334,6 +335,30 @@ def test_visitor_question_does_not_wait_for_another(client, loaded, server, own_
     with ask._slots:
         assert "em andamento" in stream(client, key="k")[-1]["message"]
     assert stream(client, key="k")[-1]["text"] == "Sim."
+
+
+def test_one_person_cannot_take_every_place(client, loaded, server, own_key, monkeypatch):
+    async def endless(*_):
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(chat, "_complete", endless)
+
+    async def scenario():
+        def begin(address):
+            return ask._events(ask.Ask(question="x"), address, "k")
+
+        open_questions = [begin("a"), begin("a"), begin("b")]
+        assert [(await anext(e))["type"] for e in open_questions] == ["thinking"] * 3
+        refused = await anext(begin("a"))
+        assert refused["type"] == "error" and "já tem perguntas" in refused["message"]
+        await open_questions[0].aclose()
+        another = begin("a")
+        assert (await anext(another))["type"] == "thinking"
+        for events in (another, *open_questions[1:]):
+            await events.aclose()
+
+    asyncio.run(scenario())
+    assert not ask._asking
 
 
 @pytest.mark.parametrize(

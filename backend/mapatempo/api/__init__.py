@@ -1,10 +1,12 @@
 """Aplicação web: API somente de leitura e frontend compilado."""
 
+import asyncio
 import logging
 import time
 from collections import Counter
 from contextlib import suppress
 from ipaddress import ip_address, ip_network
+from weakref import WeakValueDictionary
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
@@ -40,6 +42,17 @@ app = FastAPI(title="MapaTempo", docs_url=None, redoc_url=None, openapi_url=None
 REQUESTS_PER_MINUTE = 300
 _requests: Counter[str] = Counter()
 _minute = 0
+# Pedidos simultâneos de um endereço; os demais esperam a vez. Sem isto, um só ocuparia as conexões do banco.
+CONCURRENT_REQUESTS = 4
+_turns: WeakValueDictionary[str, asyncio.Semaphore] = WeakValueDictionary()
+
+
+def _person(address: str) -> str:
+    """Quem tem IPv6 recebe uma rede /64 inteira, e trocaria de endereço a cada pedido."""
+    with suppress(ValueError):
+        if (ip := ip_address(address)).version == 6:
+            return str(ip_network((ip, 64), strict=False))
+    return address
 
 
 def _over_limit(address: str) -> bool:
@@ -51,10 +64,6 @@ def _over_limit(address: str) -> bool:
     if (minute := int(time.monotonic() // 60)) != _minute:
         _minute = minute
         _requests.clear()
-    with suppress(ValueError):
-        # Quem tem IPv6 recebe uma rede /64 inteira, e trocaria de endereço a cada pedido.
-        if (ip := ip_address(address)).version == 6:
-            address = str(ip_network((ip, 64), strict=False))
     _requests[address] += 1
     return _requests[address] > REQUESTS_PER_MINUTE
 
@@ -76,11 +85,16 @@ async def limit_and_audit(request: Request, call_next):
     started = time.monotonic()
     path = request.url.path
     is_api = path.startswith("/api/")
+    address = request.state.address = _person(request.client.host if request.client else "")
     # Um pedido recusado não vai para o banco: registrar cada um ampliaria o abuso.
-    refused = is_api and _over_limit(request.client.host if request.client else "")
+    refused = is_api and _over_limit(address)
     if refused:
         message = "Muitos pedidos em pouco tempo. Espere um minuto e tente de novo."
         response = JSONResponse({"detail": message}, 429, {"Retry-After": "60"})
+    elif is_api:
+        # A vez acaba quando a resposta começa: uma pergunta à IA, que leva minutos, tem o próprio limite em ask.py.
+        async with _turns.setdefault(address, asyncio.Semaphore(CONCURRENT_REQUESTS)):
+            response = await call_next(request)
     else:
         response = await call_next(request)
     response.headers.update(SECURITY_HEADERS)

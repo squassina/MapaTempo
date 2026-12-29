@@ -2,12 +2,13 @@ import json
 import logging
 import threading
 import time
+from collections import Counter
 from collections.abc import AsyncIterator
 from contextlib import aclosing
 from typing import Annotated, Any
 
 import anyio
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from psycopg import Error as DatabaseError
 from psycopg.types.json import Jsonb
@@ -27,6 +28,9 @@ router = APIRouter()
 _busy = threading.Lock()
 # Com a chave do visitante, o provedor atende várias. O limite protege só este servidor e o grafo.
 _slots = threading.BoundedSemaphore(10)
+# Perguntas simultâneas de um endereço, para que uma só pessoa não ocupe todas as vagas. O total não tem limite.
+CONCURRENT_QUESTIONS = 2
+_asking: Counter[str] = Counter()
 
 
 class Turn(BaseModel):
@@ -62,11 +66,15 @@ def _with_coverage(sources: list[dict[str, str]]) -> list[dict[str, Any]]:
         return [s | {"coverage": coverage(conn, s["source_id"]).model_dump(mode="json")} for s in sources]
 
 
-async def _events(request: Ask, own_key: str | None = None) -> AsyncIterator[dict[str, Any]]:
+async def _events(request: Ask, address: str, own_key: str | None = None) -> AsyncIterator[dict[str, Any]]:
+    if _asking[address] >= CONCURRENT_QUESTIONS:
+        yield {"type": "error", "message": "Você já tem perguntas em andamento. Espere uma terminar e tente de novo."}
+        return
     turn = _slots if settings().require_ai_key else _busy
     if not turn.acquire(blocking=False):
         yield {"type": "error", "message": "Há outras perguntas em andamento. Tente de novo em instantes."}
         return
+    _asking[address] += 1
     started = time.monotonic()
     queries: list[dict[str, Any]] = []
     answer = error = model = None
@@ -94,6 +102,9 @@ async def _events(request: Ask, own_key: str | None = None) -> AsyncIterator[dic
     finally:
         # Também no cancelamento, que chega como exceção fora de Exception.
         turn.release()
+        _asking[address] -= 1
+        if not _asking[address]:
+            del _asking[address]
         outcome = error or (None if answer else "cancelada")
         with anyio.CancelScope(shield=True):
             await run_in_threadpool(_record, model, request.question, queries, answer, outcome, started)
@@ -124,6 +135,7 @@ def _record(
 @router.post("/ask")
 def ask(
     body: Ask,
+    request: Request,
     # Em cabeçalho, e não no corpo ou no endereço, que são registrados. Nunca é gravada.
     x_ai_key: Annotated[str | None, Header(pattern="^[!-~]+$", max_length=500)] = None,
 ) -> StreamingResponse:
@@ -133,7 +145,7 @@ def ask(
         raise HTTPException(401, "Informe a sua chave de IA")
 
     async def lines() -> AsyncIterator[str]:
-        async with aclosing(_events(body, x_ai_key)) as events:
+        async with aclosing(_events(body, request.state.address, x_ai_key)) as events:
             async for event in events:
                 yield f"data: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
 
