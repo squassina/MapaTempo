@@ -30,7 +30,7 @@ Os scripts reconstroem as imagens que usam. Depois de atualizar o código, rode 
 
 Em desenvolvimento, abra `http://127.0.0.1:8000`. Não há login, e a porta só aceita conexões da própria máquina.
 
-Repita `docker compose run --rm tools python -m mapatempo.graph_schema` sempre que o contêiner do PuppyGraph for **recriado**: ele volta sem schema, e `/api/v1/health` mostra `"graph": "unavailable"` até a carga. O schema sobrevive a um simples reinício.
+Um contêiner **recriado** do PuppyGraph volta sem schema. O serviço `graph-schema` o carrega a cada `docker compose up` completo, e até lá `/api/v1/health` mostra `"graph": "unavailable"`. Se continuar assim, veja `docker compose logs graph-schema` e repita `docker compose run --rm tools python -m mapatempo.graph_schema`. O schema sobrevive a um simples reinício.
 
 ## Carregar dados
 

@@ -48,6 +48,9 @@ def explore(text: str, limit: int) -> tuple[list[str], list[list[Any]]]:
 
     O corte vale na leitura porque o LIMIT da consulta não alcança tudo, como os ramos de um UNION.
     """
+    # Sem schema, uma contagem devolve zero, que seria lido como falta de registro.
+    if not is_up():
+        raise GraphUnavailable("schema do grafo não carregado")
     try:
         with driver().session() as session:
             result = session.run(Query(text, timeout=TIMEOUT_SECONDS))
@@ -184,6 +187,8 @@ class Subgraph:
 
 def find(label: str, key: str) -> dict[str, Any] | None:
     rows = run(f"MATCH (n:{label}) WHERE n.{KEYS[label]} = $key RETURN properties(n) AS node LIMIT 1", key=key)
+    if not rows and not is_up():
+        raise GraphUnavailable("schema do grafo não carregado")
     return rows[0]["node"] if rows else None
 
 
