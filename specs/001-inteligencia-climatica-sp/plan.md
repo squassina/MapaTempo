@@ -139,7 +139,7 @@ As quatro fontes de fatos (Atlas, Open-Meteo, INMET e SIDRA) são copiadas sem a
 
 - **SQL** atende mapa, séries, métricas, eventos e proveniência. **PuppyGraph** atende só `/graph/*`. Se ele cair, o restante continua.
 - O banco, o PuppyGraph e sua interface ficam na rede interna do Compose. Só o Caddy publica portas.
-- Não há login (constituição v2.0.0). A API aceita 300 pedidos por minuto e endereço IP, que fica só na memória. Ela confia no endereço informado pelo Caddy porque, em produção, só ele a alcança.
+- Não há login (constituição v2.0.0). A API aceita, por endereço IP, 300 pedidos por minuto e 4 simultâneos; os demais esperam. O endereço fica só na memória. O grafo atende até 5 consultas simultâneas do site. Ela confia no endereço informado pelo Caddy porque, em produção, só ele a alcança.
 - Há dois papéis no banco além do dono: `app_rw` para API e ingestão, e `puppygraph_ro` só para `graph`.
 - A instalação deve incluir backup regular do banco e do volume de payloads, com restauração testada.
 

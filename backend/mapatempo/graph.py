@@ -1,11 +1,14 @@
 """Acesso ao PuppyGraph: um driver e só consultas fixas, parametrizadas e limitadas."""
 
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC
 from functools import cache
 from itertools import islice
 from typing import Any
 
-from neo4j import Driver, GraphDatabase, Query
+from neo4j import Driver, GraphDatabase, Query, Session
 from neo4j.exceptions import DriverError, Neo4jError
 from neo4j.graph import Entity, Path
 from neo4j.time import Date, DateTime
@@ -13,6 +16,9 @@ from neo4j.time import Date, DateTime
 from mapatempo.config import settings
 
 TIMEOUT_SECONDS = 10
+# Consultas simultâneas de todo o site: um excesso no grafo não pode ocupar as threads que atendem o mapa e as séries.
+_slots = threading.BoundedSemaphore(5)
+WAIT_SECONDS = 3
 
 
 class GraphUnavailable(Exception):
@@ -35,9 +41,20 @@ def driver() -> Driver:
     )
 
 
-def run(text: str, **parameters: Any) -> list[dict[str, Any]]:
+@contextmanager
+def _session() -> Iterator[Session]:
+    if not _slots.acquire(timeout=WAIT_SECONDS):
+        raise GraphUnavailable("consultas demais ao mesmo tempo")
     try:
         with driver().session() as session:
+            yield session
+    finally:
+        _slots.release()
+
+
+def run(text: str, **parameters: Any) -> list[dict[str, Any]]:
+    try:
+        with _session() as session:
             return [record.data() for record in session.run(Query(text, timeout=TIMEOUT_SECONDS), parameters)]
     except (DriverError, Neo4jError, OSError) as error:
         raise GraphUnavailable(str(error)) from error
@@ -52,7 +69,7 @@ def explore(text: str, limit: int) -> tuple[list[str], list[list[Any]]]:
     if not is_up():
         raise GraphUnavailable("schema do grafo não carregado")
     try:
-        with driver().session() as session:
+        with _session() as session:
             result = session.run(Query(text, timeout=TIMEOUT_SECONDS))
             columns, rows = list(result.keys()), [list(record.values()) for record in islice(result, limit)]
     except Neo4jError as error:

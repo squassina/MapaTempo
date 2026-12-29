@@ -17,7 +17,7 @@ Mesma base da feature 001, sem dependência nova: HTTPX fala com `/v1/chat/compl
 | Tempo por consulta | 10 s |
 | Tempo por pergunta | 10 min |
 | Saltos em caminho variável | 5 |
-| Perguntas simultâneas | 1 com a chave do operador; 10 com a do visitante |
+| Perguntas simultâneas | 1 com a chave do operador; 10 com a do visitante, e até 2 por endereço IP |
 | Perguntas anteriores consideradas | 4 |
 
 ## Decisões

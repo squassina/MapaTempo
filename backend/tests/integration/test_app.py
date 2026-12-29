@@ -1,3 +1,4 @@
+import asyncio
 from collections import Counter
 
 from mapatempo import api
@@ -40,9 +41,46 @@ def test_limit_is_per_person(monkeypatch):
     assert not api._over_limit("203.0.113.1")
     assert not api._over_limit("203.0.113.2")
     assert api._over_limit("203.0.113.1")
-    assert not api._over_limit("2001:db8::1")
-    assert api._over_limit("2001:db8::2")
-    assert not api._over_limit("2001:db8:0:1::1")
+    assert api._person("203.0.113.1") == "203.0.113.1"
+    assert api._person("2001:db8::1") == api._person("2001:db8::2") != api._person("2001:db8:0:1::1")
+
+
+def test_requests_of_one_person_wait_without_blocking_others(monkeypatch):
+    running, most = Counter(), Counter()
+    release = asyncio.Event()
+
+    async def slow(request):
+        who = request.client.host
+        running[who] += 1
+        most[who] = max(most[who], running[who])
+        await release.wait()
+        running[who] -= 1
+        return api.JSONResponse({})
+
+    monkeypatch.setattr(api, "_log_access", lambda *_: None)
+    monkeypatch.setattr(api, "_requests", Counter())
+
+    async def person(address, count):
+        async def one():
+            scope = {
+                "type": "http", "method": "GET", "path": "/api/v1/x", "query_string": b"", "headers": [],
+                "client": (address, 1), "state": {},
+            }  # fmt: skip
+            return await api.limit_and_audit(api.Request(scope), slow)
+
+        return await asyncio.gather(*(one() for _ in range(count)))
+
+    async def scenario():
+        everyone = asyncio.gather(person("a", 9), person("b", 1))
+        await asyncio.sleep(0.05)
+        assert running == {"a": api.CONCURRENT_REQUESTS, "b": 1}
+        release.set()
+        return await everyone
+
+    first, second = asyncio.run(scenario())
+    assert [r.status_code for r in (*first, *second)] == [200] * 10
+    assert most["a"] == api.CONCURRENT_REQUESTS
+    assert not api._turns
 
 
 def test_interface_routes_fall_back_to_index_but_api_does_not(client):
