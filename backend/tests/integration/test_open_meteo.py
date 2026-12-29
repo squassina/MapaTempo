@@ -118,7 +118,7 @@ def test_incremental_refreshes_ten_days_and_fills_history_in_blocks(db, monkeypa
     assert len(calls) == 2
 
 
-def test_daily_quota_stops_as_partial_and_next_run_resumes(db, monkeypatch):
+def test_daily_quota_stops_as_partial_and_next_run_resumes(db, owner, monkeypatch):
     load_territories(db)
     monkeypatch.setattr(open_meteo, "BATCH", 2)
     monkeypatch.setattr(open_meteo, "DAILY_LIMIT", 10)
@@ -128,7 +128,7 @@ def test_daily_quota_stops_as_partial_and_next_run_resumes(db, monkeypatch):
     assert calls[-1] == ("2023-01-15", "2023-01-28", 2)
     assert run.watermark["history"] == {"next_from": "2023-01-15", "next_batch": 1}
 
-    db.execute("UPDATE app.raw_record SET retrieved_at = retrieved_at - interval '2 days'")
+    owner.execute("UPDATE app.raw_record SET retrieved_at = retrieved_at - interval '2 days'")
     calls.clear()
     ingest(db, open_meteo, synthetic(calls))
     assert calls[2] == ("2023-01-15", "2023-01-28", 2)
@@ -147,7 +147,7 @@ def test_manual_backfill_resumes_after_failure_and_keeps_history_position(db, mo
     assert run.watermark == {}
 
 
-def test_waits_for_the_minute_limit(db, monkeypatch):
+def test_waits_for_the_minute_limit(db, owner, monkeypatch):
     load_territories(db)
     monkeypatch.setattr(open_meteo, "BATCH", 2)
     monkeypatch.setattr(open_meteo, "MINUTE_LIMIT", 2)
@@ -156,7 +156,7 @@ def test_waits_for_the_minute_limit(db, monkeypatch):
 
     def sleep(seconds):
         waits.append(seconds)
-        db.execute("UPDATE app.raw_record SET retrieved_at = retrieved_at - interval '2 minutes'")
+        owner.execute("UPDATE app.raw_record SET retrieved_at = retrieved_at - interval '2 minutes'")
 
     http.sleep = sleep
     assert ingest(db, open_meteo, http, date(2023, 1, 1), date(2023, 1, 14)).status == "succeeded"

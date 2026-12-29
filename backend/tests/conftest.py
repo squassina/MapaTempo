@@ -75,6 +75,13 @@ def db(owner_url, app_url, tmp_path, monkeypatch):
         yield conn
 
 
+@pytest.fixture
+def owner(db, owner_url):
+    """Conexão do dono, para simular no banco o que a aplicação não pode fazer."""
+    with psycopg.connect(owner_url, autocommit=True) as conn:
+        yield conn
+
+
 @pytest.fixture(autouse=True)
 def no_external_http(request, monkeypatch):
     if request.node.get_closest_marker("graph"):

@@ -48,12 +48,12 @@ def test_provenance(client, alerted):
     assert body["valid_period"] == "2026-12-02T12:17:00Z/2026-12-03T02:59:00Z"
 
 
-def test_days_between_collections_are_not_covered(client, alerted, monkeypatch):
+def test_days_between_collections_are_not_covered(client, alerted, owner, monkeypatch):
     """Duas coletas, em 01/11 e 10/11: os dias entre elas não foram observados."""
     monkeypatch.setattr(alerts_api, "today", lambda: date(2026, 11, 20))
-    alerted.execute("UPDATE app.raw_record SET retrieved_at = '2026-11-01T12:00Z' WHERE source_id = 'inmet'")
+    owner.execute("UPDATE app.raw_record SET retrieved_at = '2026-11-01T12:00Z' WHERE source_id = 'inmet'")
     ingest(alerted, inmet, http())
-    alerted.execute(
+    owner.execute(
         """UPDATE app.raw_record SET retrieved_at = '2026-11-10T12:00Z'
            WHERE source_id = 'inmet' AND retrieved_at > '2026-11-02'"""
     )

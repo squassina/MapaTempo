@@ -4,12 +4,12 @@ import base64
 import binascii
 import json
 from datetime import date, timedelta
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from fastapi import HTTPException, Query
 from psycopg import Connection
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 SERIES_DAYS = 366
 EVENT_DAYS = 366 * 40
@@ -59,6 +59,12 @@ class Metric(BaseModel):
     coverage: Coverage
     refs: list[FactRef]
     refs_truncated: bool = False
+
+    @model_validator(mode="after")
+    def _money_has_a_base_date(self) -> Self:
+        if self.unit == "BRL" and self.value is not None and self.price_base is None:
+            raise ValueError(f"{self.key}: valor em reais sem price_base, a data-base da correção")
+        return self
 
 
 def check_period(start: date, end: date, max_days: int) -> None:

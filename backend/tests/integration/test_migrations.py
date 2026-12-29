@@ -56,6 +56,18 @@ def test_fact_requires_raw_record(db):
         insert(db, "weather_observation", **WEATHER | {"raw_record_id": None})
 
 
+def test_model_data_is_never_stored_as_observed(db):
+    load_territories(db)
+    with pytest.raises(psycopg.errors.CheckViolation):
+        insert(db, "weather_observation", **WEATHER | {"evidence_class": "observed"})
+
+
+@pytest.mark.parametrize("statement", ["UPDATE app.raw_record SET url = 'x'", "DELETE FROM app.raw_record"])
+def test_application_role_cannot_change_the_original(db, statement):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        db.execute(statement)
+
+
 def test_application_role_cannot_change_schema(db):
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         db.execute("CREATE TABLE app.x (id int)")
