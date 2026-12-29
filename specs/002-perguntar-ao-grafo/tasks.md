@@ -21,3 +21,7 @@ T012, T013 e T014 são independentes e podem ser feitas em paralelo. T012 e T013
 - [X] T014 [P] **Descartada em 2026-12-04**: exigiria uma função a mais para poupar uma leitura de arquivo que já fica em cache. Em `backend/mapatempo/ai/cypher.py`, fazer `edge_ends()` reutilizar o documento lido por `schema()`, em vez de ler e interpretar `SCHEMA` de novo. `backend/tests/unit/test_cypher.py` deve passar sem mudança
 - [ ] T015 Rodar `./test.sh` (backend: 184 testes passaram em 2026-12-04) e os cenários de `specs/002-perguntar-ao-grafo/quickstart.md`. Depois, na revisão de 2026-12-04 em `specs/002-perguntar-ao-grafo/plan.md`, marcar o FR-004 como aprovado
 
+## Dashboard público (2026-12-29)
+
+- [X] T016 [US1] Exigir a chave de IA do visitante com `REQUIRE_AI_KEY` (FR-011, FR-012), em `backend/mapatempo/ai/chat.py`, `backend/mapatempo/api/ask.py` e `frontend/src/pages/Ask.tsx`, com testes
+- [ ] T017 Retirar o oauth2-proxy e o usuário dos registros, e limitar as requisições por IP (constituição v2.0.0, FR-015 da feature 001)

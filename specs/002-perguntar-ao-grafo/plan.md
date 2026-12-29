@@ -17,12 +17,13 @@ Mesma base da feature 001, sem dependência nova: HTTPX fala com `/v1/chat/compl
 | Tempo por consulta | 10 s |
 | Tempo por pergunta | 10 min |
 | Saltos em caminho variável | 5 |
-| Perguntas simultâneas | 1 |
+| Perguntas simultâneas | 1 com a chave do operador; 10 com a do visitante |
 | Perguntas anteriores consideradas | 4 |
 
 ## Decisões
 
 - **Serviço de IA à escolha do operador**: `AI_BASE_URL`, `AI_MODEL` e `AI_API_KEY` no `.env` apontam para um servidor próprio, Claude, OpenAI ou Gemini. Todos oferecem a API de chat da OpenAI, então há um só cliente, com pequenos ajustes por endereço. Sem `AI_BASE_URL`, o recurso fica desligado. As mesmas variáveis configuram o chat do próprio PuppyGraph em desenvolvimento, salvo se `PUPPYGRAPH_AI_*` indicar outro provedor (Claude, OpenAI ou Gemini). A tela Perguntar não usa as variáveis `PUPPYGRAPH_AI_*`.
+- **Chave do visitante** (2026-12-29): com `REQUIRE_AI_KEY=1`, padrão em produção, a chave vem no cabeçalho `X-AI-Key` de cada pergunta, e `AI_API_KEY` é ignorada. O navegador a guarda só na memória da página. O texto dos erros do provedor não vai para o log, porque pode repetir a chave. O provedor e o modelo continuam fixos: um endereço escolhido pelo visitante daria acesso à rede interna.
 - **Novas tentativas**: HTTP 503 e 529 são repetidos após 2, 4, 8, 16 e 32 s, ou após o `Retry-After`, se for maior e de até 60 s. Nunca além do tempo da pergunta. HTTP 429 não espera: passa ao modelo seguinte de `AI_MODEL` ou, sem outro, orienta o usuário.
 - **Cypher escrito pelo modelo**: permite perguntas que ninguém previu. Como modelos locais erram nomes, o backend confere labels, relações e propriedades com o `puppygraph/schema.json` e devolve o erro ao modelo. Sem essa conferência, o PuppyGraph responderia vazio, o que pareceria ausência de dados.
 - **Direção das relações**: o validador confere também o sentido das setas. No teste com um modelo real, uma seta invertida voltou vazia e gerou a resposta falsa "nenhum registro". Com a conferência, o modelo recebeu o motivo, corrigiu e acertou.
@@ -47,6 +48,8 @@ Verificado contra a [constituição](../../.specify/memory/constitution.md) v1.0
 | Segurança | Passa com as duas exceções abaixo |
 
 Revisão de 2026-12-04, após a auditoria: o FR-004 não passava, porque `UNION` e `collect()` escapavam do limite de linhas. Passa desde T012, que corta as linhas na leitura, com testes. R2 corrige a data de hoje nas instruções. R3 mantém uma pergunta por vez. Os demais resultados não mudam.
+
+Revisão de 2026-12-29, constituição v2.0.0: passa. O texto da chave do visitante não é armazenado nem registrado (FR-012), com testes.
 
 ## Complexity Tracking
 

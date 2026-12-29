@@ -25,9 +25,10 @@ Esperado: tudo passa.
 | 3 | Perguntar "quais municípios tiveram mais desastres em 2023?" | Andamento, cada consulta com tabela, fonte, classe e cobertura, e por fim a resposta, marcada como de IA e não verificada, com o modelo (US1, FR-002, FR-003, FR-010) |
 | 4 | Clicar em um `disaster_id` da tabela | A origem do registro abre (US1-4) |
 | 5 | Fazer uma pergunta de acompanhamento | A resposta considera a anterior (US1-5) |
-| 6 | Abrir uma segunda aba e perguntar durante a primeira pergunta | A segunda recebe "Outra pergunta está em andamento" |
+| 6 | Com `REQUIRE_AI_KEY=0`, abrir uma segunda aba e perguntar durante a primeira pergunta | A segunda recebe "Há outras perguntas em andamento" |
 | 7 | Cancelar uma pergunta em andamento | A fila é liberada, e `app.ask_log` registra `error = 'cancelada'` |
 | 8 | `SELECT model, question, answer, error FROM app.ask_log ORDER BY at DESC LIMIT 5` | Uma linha por pergunta dos cenários 3 a 7 (FR-007) |
+| 9 | Com `REQUIRE_AI_KEY=1`, abrir **Perguntar** | A tela pede a chave e diz qual provedor a recebe. Uma chave inválida gera uma mensagem clara (FR-011) |
 
 ## Limite de linhas (R1)
 

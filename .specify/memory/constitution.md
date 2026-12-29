@@ -80,7 +80,9 @@ evidências.
 ## Segurança e Privacidade
 
 - Segredos MUST NOT ser versionados, registrados em log ou expostos ao frontend.
-- O acesso ao dashboard MUST exigir autenticação OIDC, e as consultas MUST ser auditáveis.
+- O dashboard é público e somente de leitura. Acessos e consultas MUST ser registrados sem identificar
+  a pessoa, e o site MUST ter proteção contra abuso.
+- Chaves de IA dos visitantes MUST NOT ser armazenadas nem registradas em log.
 - O frontend MUST NOT acessar o banco ou o PuppyGraph diretamente. Ambos MUST ficar em rede privada.
 - Credenciais MUST ter o menor privilégio possível. A do PuppyGraph MUST ser somente de leitura.
 - Conexões externas e internas MUST usar TLS. Uma exceção interna exige justificativa no plano.
@@ -113,4 +115,10 @@ Esta constituição prevalece sobre as demais práticas e documentos do projeto.
   simples rejeitada. Uma violação sem justificativa bloqueia o plano.
 - **Princípios I a IV**: não admitem exceção. Mudá-los exige emenda.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-02 | **Last Amended**: 2026-12-02
+### Emendas
+
+- **2.0.0 (2026-12-29)**: remove a exigência de login. **Motivo**: o dashboard passa a ser público, sem
+  cadastro de usuários. **Impacto**: na feature 001, muda o FR-015 e saem o oauth2-proxy e o OIDC; na
+  002, cada visitante usa a própria chave de IA, e o FR-007 deixa de registrar o usuário.
+
+**Version**: 2.0.0 | **Ratified**: 2026-12-02 | **Last Amended**: 2026-12-29

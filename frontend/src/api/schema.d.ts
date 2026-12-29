@@ -686,7 +686,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Estado da IA. O endereço do servidor não é exposto. */
+                /** @description Estado da IA. Do endereço do servidor, só o host aparece, e só quando o visitante precisa enviar uma chave. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -696,6 +696,8 @@ export interface paths {
                             enabled: boolean;
                             reachable: boolean;
                             model: string | null;
+                            /** @description Provedor que recebe a chave do visitante. Nulo quando ela não é necessária. */
+                            key_host: string | null;
                         };
                     };
                 };
@@ -722,7 +724,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Chave do visitante no provedor de key_host. Usada só nesta pergunta, nunca gravada. */
+                    "X-AI-Key"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -745,6 +750,15 @@ export interface paths {
                     };
                     content: {
                         "text/event-stream": components["schemas"]["AskEvent"];
+                    };
+                };
+                /** @description Falta a chave de IA do visitante */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 422: components["responses"]["Invalid"];

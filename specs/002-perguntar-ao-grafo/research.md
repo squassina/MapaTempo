@@ -21,4 +21,5 @@ As decisões tomadas na implementação estão em [plan.md](plan.md#decisões) e
 
 - **Situação**: com Claude, OpenAI ou Gemini, a trava global também vale, embora esses provedores aceitem pedidos simultâneos. Uma pergunta pode levar até 10 minutos.
 - **Decisão**: manter a trava. A spec assume uma pergunta por vez para uso interno, e o SC-003 foi medido assim.
-- **Quando rever**: se analistas relatarem espera. Nesse caso, basta aplicar a trava só quando o servidor não for um provedor externo, como `chat._host()` já sabe identificar.
+- **Quando rever**: se analistas relatarem espera. Nesse caso, basta aplicar a trava só quando o servidor não for um provedor externo, como `chat.host()` já sabe identificar.
+- **Revisão de 2026-12-29**: a trava vale só com a chave do operador. Com a do visitante, o limite é de 10 perguntas simultâneas.

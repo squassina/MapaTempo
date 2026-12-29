@@ -77,7 +77,7 @@ A tela **Perguntar** responde em português, inglês ou espanhol, conforme a per
 | OpenAI | `https://api.openai.com/v1` | `gpt-5.6` | não |
 | Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-3.5-flash-lite` | sim |
 
-Preencha também `AI_API_KEY` e rode `docker compose up -d --wait api`. O `.env.example` traz os mesmos valores.
+Em desenvolvimento, preencha também `AI_API_KEY`. Em produção, essa chave é ignorada: cada visitante informa a própria na tela, e ela nunca é gravada. Para pagar o uso de todos, defina `REQUIRE_AI_KEY=0`. Depois, rode `docker compose up -d --wait api`. O `.env.example` traz os mesmos valores.
 
 **Privacidade**: com um servidor seu, nenhum dado sai para outro provedor. Com Claude, OpenAI ou Gemini, as perguntas, as instruções e os dados consultados vão para essa empresa, que pode cobrar pelo uso. Confira os termos do plano antes de usar.
 
@@ -111,7 +111,7 @@ Em desenvolvimento, o serviço `llama` do `docker-compose.override.yml` roda o Q
 - **OpenAI**: use um modelo que aceite ferramentas na API Chat Completions. Os da família GPT-6 exigem outra API e não funcionam aqui.
 - **Limite de uso (HTTP 429)**: `AI_MODEL` aceita vários modelos do mesmo serviço, separados por vírgula, como `gemini-3.5-flash-lite,gemini-3.1-flash-lite`. Quando o limite de um acaba, o seguinte continua a pergunta, e a resposta mostra qual a escreveu. Se todos acabarem, a tela diz o que fazer. No plano gratuito do Gemini, o limite é por minuto, e cada pergunta usa vários pedidos. Meça cada modelo da lista antes de usá-lo em produção.
 - **Serviço sobrecarregado (HTTP 503, ou 529, código próprio da API do Claude)**: o sistema espera e tenta de novo até 5 vezes, por cerca de 1 minuto.
-- **Limites**: 6 consultas, 100 linhas cada, 10 minutos e uma pergunta por vez.
+- **Limites**: 6 consultas, 100 linhas cada, 10 minutos e uma pergunta por vez, ou 10 simultâneas quando cada visitante usa a própria chave.
 - **Registro**: perguntas, consultas e respostas ficam em `app.ask_log` por 180 dias, com o usuário. `infra/maintenance.sh` apaga as antigas.
 
 A resposta é sempre marcada como não verificada. Confira com as tabelas, que mostram os dados consultados, a fonte e o link para a origem.

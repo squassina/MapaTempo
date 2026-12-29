@@ -289,19 +289,27 @@ paths:
       summary: Se há um servidor de IA configurado e respondendo
       responses:
         '200':
-          description: Estado da IA. O endereço do servidor não é exposto.
+          description: Estado da IA. Do endereço do servidor, só o host aparece, e só quando o visitante precisa enviar uma chave.
           content:
             application/json:
               schema:
                 type: object
-                required: [enabled, reachable, model]
+                required: [enabled, reachable, model, key_host]
                 properties:
                   enabled: {type: boolean}
                   reachable: {type: boolean}
                   model: {type: [string, 'null']}
+                  key_host:
+                    type: [string, 'null']
+                    description: Provedor que recebe a chave do visitante. Nulo quando ela não é necessária.
   /ask:
     post:
       summary: Pergunta em linguagem natural, respondida com consultas ao grafo
+      parameters:
+        - name: X-AI-Key
+          in: header
+          description: Chave do visitante no provedor de key_host. Usada só nesta pergunta, nunca gravada.
+          schema: {type: string, pattern: '^[!-~]+$', maxLength: 500}
       requestBody:
         required: true
         content:
@@ -327,6 +335,9 @@ paths:
             text/event-stream:
               schema: {$ref: '#/components/schemas/AskEvent'}
         '422': {$ref: '#/components/responses/Invalid'}
+        '401':
+          description: Falta a chave de IA do visitante
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
         '503':
           description: IA não configurada
           content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
