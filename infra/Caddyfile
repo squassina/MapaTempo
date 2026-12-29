@@ -1,5 +1,8 @@
 {$DOMAIN} {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
-	reverse_proxy oauth2-proxy:4180
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy api:8000
 }

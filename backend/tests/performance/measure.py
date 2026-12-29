@@ -39,10 +39,11 @@ GENERATE = """
 def measure() -> bool:
     from fastapi.testclient import TestClient
 
-    from mapatempo.api import app
+    from mapatempo import api
     from mapatempo.db import pool
 
-    client = TestClient(app)
+    api.REQUESTS_PER_MINUTE = float("inf")
+    client = TestClient(api.app)
     chooser = random.Random(1)
     with pool().connection() as conn:
         codes = [r["ibge_code"] for r in conn.execute("SELECT ibge_code FROM app.territory WHERE parent_code = '35'")]
@@ -103,7 +104,6 @@ def main() -> int:
                     print(table, conn.execute(sizes, [table]).fetchone()[0])
             os.environ["DATABASE_OWNER_URL"] = owner.removesuffix(original) + COPY
             os.environ["DATABASE_URL"] = application.removesuffix(original) + COPY
-            os.environ["REQUIRE_USER_HEADER"] = "0"
             graph_schema.load()
             return 0 if measure() else 1
         finally:

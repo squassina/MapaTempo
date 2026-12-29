@@ -95,8 +95,7 @@ QUESTIONS = [
 
 
 def ask(question: str) -> None:
-    headers = {"x-forwarded-email": "sc-003"}
-    with httpx.stream("POST", f"{API}/ask", json={"question": question}, headers=headers, timeout=660) as response:
+    with httpx.stream("POST", f"{API}/ask", json={"question": question}, timeout=660) as response:
         response.raise_for_status()
         for line in response.iter_lines():
             if not line.startswith("data: "):
@@ -111,7 +110,7 @@ def ask(question: str) -> None:
 
 
 def main() -> int:
-    status = httpx.get(f"{API}/ask/status", headers={"x-forwarded-email": "sc-003"}, timeout=10).json()
+    status = httpx.get(f"{API}/ask/status", timeout=10).json()
     print(f"modelo: {status['model']}")
     with psycopg.connect(os.environ["DATABASE_OWNER_URL"]) as conn:
         for number, (question, rule, query) in enumerate(QUESTIONS, 1):

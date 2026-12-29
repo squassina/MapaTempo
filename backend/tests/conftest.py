@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 import httpx
@@ -113,15 +114,15 @@ def four_municipalities(monkeypatch):
 
 @pytest.fixture
 def client(db, monkeypatch):
-    """API contra o banco de teste, sem exigir o cabeçalho de usuário."""
+    """API contra o banco de teste, com a chave de IA do operador e a contagem de pedidos zerada."""
     from fastapi.testclient import TestClient
 
     from mapatempo import db as database
     from mapatempo.api import app
 
-    monkeypatch.setenv("REQUIRE_USER_HEADER", "0")
     monkeypatch.setenv("REQUIRE_AI_KEY", "0")
     monkeypatch.setattr("mapatempo.graph.is_up", lambda: True)
+    monkeypatch.setattr("mapatempo.api._requests", Counter())
     database.pool.cache_clear()
     with TestClient(app) as test_client:
         yield test_client

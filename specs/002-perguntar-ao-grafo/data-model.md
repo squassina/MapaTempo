@@ -4,13 +4,12 @@ A feature lê o grafo da feature 001 ([data-model](../001-inteligencia-climatica
 
 ## `app.ask_log`
 
-Uma linha por pergunta, inclusive as que falham ou são canceladas (FR-007). Migração `backend/alembic/versions/0011_ask_log.py`.
+Uma linha por pergunta, inclusive as que falham ou são canceladas (FR-007). Migrações `0011_ask_log.py` e `0014_anonymous_logs.py`, que retirou o usuário.
 
 | Coluna | Tipo | Regra |
 |---|---|---|
 | `id` | bigint | Gerado |
 | `at` | timestamptz | Quando a pergunta terminou |
-| `user_email` | text | `X-Forwarded-Email`, até 320 caracteres, ou `anônimo` em desenvolvimento |
 | `model` | text | Modelo que respondeu. Sem resposta, o primeiro de `AI_MODEL` (FR-010) |
 | `question` | text | Até 1.000 caracteres, validado no pedido |
 | `queries` | jsonb | Lista de `{cypher, rows, error}`. Guarda a quantidade de linhas, e não as linhas |

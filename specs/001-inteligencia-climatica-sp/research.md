@@ -90,6 +90,7 @@
 
 ## R9. Autenticação e TLS
 
+- **Revisão de 2026-12-29**: sem login. Caddy (TLS) → FastAPI, com limite de pedidos por endereço na API e registros sem usuário. O texto abaixo é o histórico da decisão anterior.
 - **Decision**: Caddy (TLS) → oauth2-proxy (OIDC) → FastAPI, que também serve o frontend compilado. A API registra usuário, rota e parâmetros de cada acesso.
 - **Rationale**: todas as rotas são de leitura e o público é interno, portanto não há papéis a diferenciar. Nenhum código de login é escrito.
 - **Alternatives considered**: OIDC na aplicação (mais código sensível); RBAC de 4 papéis (só faz sentido quando houver escrita, com relatos de campo).

@@ -7,7 +7,7 @@ from contextlib import aclosing
 from typing import Annotated, Any
 
 import anyio
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import StreamingResponse
 from psycopg import Error as DatabaseError
 from psycopg.types.json import Jsonb
@@ -62,7 +62,7 @@ def _with_coverage(sources: list[dict[str, str]]) -> list[dict[str, Any]]:
         return [s | {"coverage": coverage(conn, s["source_id"]).model_dump(mode="json")} for s in sources]
 
 
-async def _events(request: Ask, user: str, own_key: str | None = None) -> AsyncIterator[dict[str, Any]]:
+async def _events(request: Ask, own_key: str | None = None) -> AsyncIterator[dict[str, Any]]:
     turn = _slots if settings().require_ai_key else _busy
     if not turn.acquire(blocking=False):
         yield {"type": "error", "message": "Há outras perguntas em andamento. Tente de novo em instantes."}
@@ -96,11 +96,10 @@ async def _events(request: Ask, user: str, own_key: str | None = None) -> AsyncI
         turn.release()
         outcome = error or (None if answer else "cancelada")
         with anyio.CancelScope(shield=True):
-            await run_in_threadpool(_record, user, model, request.question, queries, answer, outcome, started)
+            await run_in_threadpool(_record, model, request.question, queries, answer, outcome, started)
 
 
 def _record(
-    user: str,
     model: str | None,
     question: str,
     queries: list,
@@ -111,10 +110,10 @@ def _record(
     try:
         with pool().connection() as conn:
             conn.execute(
-                """INSERT INTO app.ask_log (user_email, model, question, queries, answer, error, duration_ms)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                """INSERT INTO app.ask_log (model, question, queries, answer, error, duration_ms)
+                   VALUES (%s, %s, %s, %s, %s, %s)""",
                 [
-                    user[:320], model or settings().ai_models[0], question, Jsonb(queries), answer, error,
+                    model or settings().ai_models[0], question, Jsonb(queries), answer, error,
                     round((time.monotonic() - started) * 1000),
                 ],
             )  # fmt: skip
@@ -125,7 +124,6 @@ def _record(
 @router.post("/ask")
 def ask(
     body: Ask,
-    request: Request,
     # Em cabeçalho, e não no corpo ou no endereço, que são registrados. Nunca é gravada.
     x_ai_key: Annotated[str | None, Header(pattern="^[!-~]+$", max_length=500)] = None,
 ) -> StreamingResponse:
@@ -133,10 +131,9 @@ def ask(
         raise HTTPException(503, "A IA não está configurada neste servidor")
     if settings().require_ai_key and not x_ai_key:
         raise HTTPException(401, "Informe a sua chave de IA")
-    user = request.headers.get("x-forwarded-email") or "anônimo"
 
     async def lines() -> AsyncIterator[str]:
-        async with aclosing(_events(body, user, x_ai_key)) as events:
+        async with aclosing(_events(body, x_ai_key)) as events:
             async for event in events:
                 yield f"data: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
 

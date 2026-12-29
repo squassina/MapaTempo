@@ -64,12 +64,14 @@ services:
       PUPPYGRAPH_HOST: puppygraph
       PUPPYGRAPH_PASSWORD: ${PUPPYGRAPH_PASSWORD}
       RAW_DIR: /data/raw
-      REQUIRE_USER_HEADER: "1"
+      # O limite de pedidos usa o endereço que o Caddy informa. Só ele alcança a API e descarta o que o cliente enviar.
+      FORWARDED_ALLOW_IPS: "*"
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_API_KEY: ${AI_API_KEY:-}
       # Em produção, cada visitante usa a própria chave de IA. Com 0, vale AI_API_KEY, e o operador paga o uso de todos.
       REQUIRE_AI_KEY: ${REQUIRE_AI_KEY:-1}
+    networks: [internal, egress, edge]
     # Para um servidor de IA na própria máquina: http://host.docker.internal:8080/v1
     extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
@@ -122,33 +124,6 @@ services:
       migrate: {condition: service_completed_successfully}
       puppygraph: {condition: service_healthy}
 
-  oauth2-proxy:
-    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
-    profiles: [prod]
-    restart: unless-stopped
-    environment:
-      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
-      OAUTH2_PROXY_PROVIDER: oidc
-      OAUTH2_PROXY_OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-}
-      OAUTH2_PROXY_CLIENT_ID: ${OIDC_CLIENT_ID:-}
-      OAUTH2_PROXY_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
-      OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH2_COOKIE_SECRET:-}
-      OAUTH2_PROXY_COOKIE_SECURE: "true"
-      OAUTH2_PROXY_COOKIE_SAMESITE: lax
-      OAUTH2_PROXY_CODE_CHALLENGE_METHOD: S256
-      OAUTH2_PROXY_EMAIL_DOMAINS: ${OAUTH2_EMAIL_DOMAIN:-}
-      OAUTH2_PROXY_REDIRECT_URL: https://${DOMAIN:-localhost}/oauth2/callback
-      OAUTH2_PROXY_REVERSE_PROXY: "true"
-      # Só o Caddy, na rede do Docker, pode informar X-Forwarded-*.
-      OAUTH2_PROXY_TRUSTED_PROXY_IPS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
-      OAUTH2_PROXY_UPSTREAMS: http://api:8000/
-      # Uma pergunta à IA pode levar minutos.
-      OAUTH2_PROXY_UPSTREAM_TIMEOUT: 660s
-      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
-    depends_on:
-      api: {condition: service_healthy}
-    networks: [edge, internal]
-
   # Único serviço que publica portas em produção.
   caddy:
     image: caddy:2.11.9-alpine
@@ -160,7 +135,8 @@ services:
     volumes:
       - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data
-    depends_on: [oauth2-proxy]
+    depends_on:
+      api: {condition: service_healthy}
     networks: [edge]
 
 networks:

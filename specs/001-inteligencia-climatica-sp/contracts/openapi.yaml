@@ -3,7 +3,8 @@ info:
   title: MapaTempo API
   version: 1.0.0
   description: >
-    API somente de leitura. A autenticação OIDC ocorre no proxy. Datas são
+    API somente de leitura. Pública, sem login. Acima de 300
+    pedidos por minuto e endereço, qualquer rota responde 429. Datas são
     inclusivas e locais (America/Sao_Paulo); instantes são UTC. Período máximo
     de 366 dias em séries e de 40 anos em eventos e resumo.
 servers:

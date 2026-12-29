@@ -202,10 +202,10 @@ As três seguintes são **views materializadas** derivadas do SIDRA. As duas (P)
 ## Auditoria
 
 ### access_log
-`id`, `at`, `user_email`, `method`, `path`, `query`, `status`, `duration_ms`. Retenção de 180 dias.
+`id`, `at`, `method`, `path`, `query`, `status`, `duration_ms`. Retenção de 180 dias.
 
 ### ask_log
-`id`, `at`, `user_email`, `model`, `question`, `queries` (jsonb), `answer`, `error`, `duration_ms`. Retenção de 180 dias.
+`id`, `at`, `model`, `question`, `queries` (jsonb), `answer`, `error`, `duration_ms`. Retenção de 180 dias.
 
 ## Relacionamentos
 
