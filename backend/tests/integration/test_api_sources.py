@@ -1,3 +1,8 @@
+import json
+import os
+import re
+from pathlib import Path
+
 import httpx
 
 from mapatempo.ingest import atlas, inmet
@@ -35,3 +40,13 @@ def test_old_success_is_late_and_quota_stop_is_not_a_failure(client, loaded):
     found = status(client)
     assert found["open_meteo"]["is_late"] is True
     assert found["atlas"]["is_late"] is False
+
+
+def test_source_texts_have_translations(db):
+    """Sem tradução, a interface em inglês e espanhol mostraria o texto em português sem avisar."""
+    default = Path(__file__).parents[3] / "frontend/src/messages.ts"
+    messages = Path(os.environ.get("MESSAGES_PATH", default)).read_text()
+    translated = {json.loads(key) for key in re.findall(r'^  ("(?:[^"\\]|\\.)*"):', messages, re.MULTILINE)}
+    rows = db.execute("SELECT name, license, attribution, limitations FROM app.source").fetchall()
+    missing = {text for row in rows for text in row.values() if text} - translated
+    assert not missing, f"Acrescente a tradução em frontend/src/messages.ts: {sorted(missing)}"

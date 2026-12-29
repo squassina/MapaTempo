@@ -94,7 +94,7 @@ export function ProvenancePanel({ title, refs, truncated, onClose }: Request & {
               <dt>{t("Limitações")}</dt>
               <dd>{data.limitations && tr(data.limitations)}</dd>
               <dt>{t("Licença e atribuição")}</dt>
-              <dd>{data.source.license ?? t("licença não confirmada")}. {data.source.attribution && tr(data.source.attribution)}</dd>
+              <dd>{data.source.license ? tr(data.source.license) : t("licença não confirmada")}. {data.source.attribution && tr(data.source.attribution)}</dd>
             </dl>
           </>
         )}
