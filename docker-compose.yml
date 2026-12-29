@@ -24,7 +24,8 @@ x-tools: &tools
 
 services:
   db:
-    image: postgis/postgis:17-3.7
+    # A imagem oficial não tem versão ARM. Veja docs/PUBLICAR.md.
+    image: ${POSTGIS_IMAGE:-postgis/postgis:17-3.7}
     restart: unless-stopped
     environment:
       POSTGRES_USER: mapatempo_owner

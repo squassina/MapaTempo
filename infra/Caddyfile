@@ -4,5 +4,8 @@
 	request_body {
 		max_size 1MB
 	}
-	reverse_proxy api:8000
+	reverse_proxy api:8000 {
+		# Só o endereço do visitante: a API usa o primeiro da lista, que atrás de uma CDN poderia ser forjado.
+		header_up X-Forwarded-For {client_ip}
+	}
 }
