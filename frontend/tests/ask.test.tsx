@@ -55,6 +55,9 @@ it("avisa quando a resposta não usou dados e quando o resultado é vazio ou rec
   await askFor("Quais?");
   expect(await screen.findByText(/não se baseia nos dados/)).toBeVisible();
   expect(screen.getByText(/não prova que nada ocorreu/)).toBeVisible();
+  expect(screen.getByText(/não pôde ser executada/)).toBeVisible();
+  expect(screen.getByText("Nó inexistente: X")).not.toBeVisible();
+  await userEvent.click(screen.getByText("Ver erro"));
   expect(screen.getByText("Nó inexistente: X")).toBeVisible();
 });
 
