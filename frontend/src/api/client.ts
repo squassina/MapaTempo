@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t, tr } from "../i18n";
 import type { components, paths } from "./schema";
 
@@ -20,6 +20,7 @@ export type EvidenceClass = Schemas["EvidenceClass"];
 type Body<P extends keyof paths> = paths[P]["get"] extends { responses: { 200: { content: infer C } } }
   ? C[keyof C]
   : never;
+export type MapData = Body<"/territories/map">;
 export type Params = Record<string, string | number | null | undefined>;
 
 /** Rota do contrato; `{nome}` é substituído por params.nome, e o restante vira query string. */
@@ -35,7 +36,7 @@ export function buildUrl(path: string, params: Params = {}): string {
   return `/api/v1${url}${query ? `?${query}` : ""}`;
 }
 
-export async function get<P extends keyof paths>(path: P, params?: Params, signal?: AbortSignal): Promise<Body<P>> {
+async function get<P extends keyof paths>(path: P, params?: Params, signal?: AbortSignal): Promise<Body<P>> {
   const response = await fetch(buildUrl(path, params), { signal, headers: { Accept: "application/json" } });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
@@ -98,4 +99,34 @@ export function useApi<P extends keyof paths>(path: P, params: Params | null = {
     return () => controller.abort();
   }, [path, key]);
   return state;
+}
+
+/** Consulta sob demanda que completa `owner`, o resultado já na tela. Quando ele muda, o que foi juntado e os pedidos em curso são descartados. */
+export function useMore<P extends keyof paths, T>(path: P, owner: unknown, empty: T, join: (previous: T, found: Body<P>) => T) {
+  const fresh = { owner, value: empty, error: undefined as string | undefined, loading: false };
+  const [state, setState] = useState(fresh);
+  const pending = useRef(new AbortController());
+  useEffect(() => {
+    const controller = new AbortController();
+    pending.current = controller;
+    return () => controller.abort();
+  }, [owner]);
+  const load = (params: Params) => {
+    const { signal } = pending.current;
+    const update = (change: (previous: typeof state) => Partial<typeof state>) =>
+      setState((previous) => {
+        const base = previous.owner === owner ? previous : fresh;
+        return { ...base, ...change(base) };
+      });
+    update(() => ({ error: undefined, loading: true }));
+    get(path, params, signal).then(
+      (found) => {
+        if (!signal.aborted) update((previous) => ({ value: join(previous.value, found), loading: false }));
+      },
+      (reason: Error) => {
+        if (!signal.aborted) update(() => ({ error: reason.message, loading: false }));
+      },
+    );
+  };
+  return { ...(state.owner === owner ? state : fresh), load };
 }

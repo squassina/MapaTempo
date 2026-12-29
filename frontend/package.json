@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "lint": "oxlint --deny-warnings src tests",
     "test": "vitest run",
     "types": "npx -y -p openapi-typescript@7.13.0 -p typescript@5.9.3 openapi-typescript ../specs/001-inteligencia-climatica-sp/contracts/openapi.yaml -o src/api/schema.d.ts"
   },
@@ -24,6 +25,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.0.1",
+    "oxlint": "^1.100.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

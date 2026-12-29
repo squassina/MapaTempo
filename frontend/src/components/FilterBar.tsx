@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useApi } from "../api/client";
 import type { Filters } from "../filters";
 import { t, tr } from "../i18n";
@@ -14,7 +14,11 @@ export function FilterBar({ filters, municipalities, onChange }: Props) {
   const selected = municipalities.find((m) => m.ibge_code === filters.ibge_code)?.name ?? "";
   const [name, setName] = useState(selected);
   const [dates, setDates] = useState({ start: filters.start, end: filters.end });
-  useEffect(() => setName(selected), [selected]);
+  const [previous, setPrevious] = useState(selected);
+  if (selected !== previous) {
+    setPrevious(selected);
+    setName(selected);
+  }
 
   function pickMunicipality(text: string) {
     setName(text);

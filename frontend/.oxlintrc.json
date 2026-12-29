@@ -1,0 +1,15 @@
+{
+  "plugins": ["typescript", "react", "import"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "no-restricted-imports": ["error", { "paths": [{
+      "name": "react",
+      "importNames": ["default", "useEffect", "useLayoutEffect"],
+      "message": "Efeito que copia ou limpa estado mostra dados atrasados. Para consultar a API, use useApi ou useMore (src/api/client.ts); para reiniciar estado, use key ou calcule durante a renderização. Só os arquivos listados em .oxlintrc.json, que integram algo de fora do React, usam efeitos."
+    }] }]
+  },
+  "overrides": [{
+    "files": ["src/api/client.ts", "src/components/Chart.tsx", "src/components/TerritoryMap.tsx", "src/components/ProvenancePanel.tsx", "src/pages/Ask.tsx"],
+    "rules": { "no-restricted-imports": "off", "react/refs": "off", "react/set-state-in-effect": "off" }
+  }]
+}

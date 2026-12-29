@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { type FactRef, get, useApi } from "../api/client";
+import { useState } from "react";
+import { useApi, useMore } from "../api/client";
 import { AsyncState } from "../components/AsyncState";
 import { EvidenceBadge } from "../components/EvidenceBadge";
 import { type Edge, GraphView, type Node, nodeName, RELATIONS, TYPES } from "../components/GraphView";
@@ -16,16 +16,15 @@ const FACT_TYPES: Record<string, string> = {
 };
 const keyOf = (id: string) => id.slice(id.indexOf(":") + 1);
 
+/** Montado com a chave do nó, para nunca mostrar a origem do anterior enquanto carrega. */
+function TerritoryOrigin({ node }: { node: Node }) {
+  const { data } = useApi("/territories", { query: keyOf(node.id) });
+  return data?.[0] ? <OriginButton title={nodeName(node)} refs={[data[0].ref]} /> : null;
+}
+
 function NodeDetails({ node, edges, onExpand }: { node: Node; edges: Edge[]; onExpand: () => void }) {
   const p = node.properties as Record<string, string | number | null>;
-  const [territory, setTerritory] = useState<FactRef | null>(null);
-  useEffect(() => {
-    setTerritory(null);
-    if (node.label !== "Territory") return;
-    get("/territories", { query: keyOf(node.id) }).then((found) => setTerritory(found[0]?.ref ?? null), () => {});
-  }, [node]);
   const fact = FACT_TYPES[node.label];
-  const refs = fact ? [{ fact_type: fact, id: keyOf(node.id) }] : territory ? [territory] : [];
   // O valor da exposição pertence à relação com o município, não à atividade ou à cultura.
   const facts = edges.filter((e) => (e.from === node.id || e.to === node.id) && e.properties.edge_id);
   return (
@@ -51,7 +50,8 @@ function NodeDetails({ node, edges, onExpand }: { node: Node; edges: Edge[]; onE
         })}
       </dl>
       <p>
-        <button type="button" onClick={onExpand}>{t("Expandir vizinhos")}</button> <OriginButton title={nodeName(node)} refs={refs} />{" "}
+        <button type="button" onClick={onExpand}>{t("Expandir vizinhos")}</button> {fact && <OriginButton title={nodeName(node)} refs={[{ fact_type: fact, id: keyOf(node.id) }]} />}
+        {node.label === "Territory" && <TerritoryOrigin key={node.id} node={node} />}{" "}
         {node.label === "Disaster" && <a href={`/eventos/${keyOf(node.id)}`}>{t("Abrir desastre")}</a>}
       </p>
     </aside>
@@ -111,11 +111,13 @@ export function GraphPage({ disasterId }: { disasterId: string }) {
     setSelected(`Disaster:${disasterId}`);
     window.history.replaceState(null, "", next ? "?ver=onda" : window.location.pathname);
   };
-  const [extra, setExtra] = useState<{ nodes: Node[]; edges: Edge[]; truncated: boolean }>({ nodes: [], edges: [], truncated: false });
+  const { value: extra, error, load } = useMore("/graph/neighborhood", result.data, { nodes: [] as Node[], edges: [] as Edge[], truncated: false }, (previous, found) => ({
+    nodes: [...previous.nodes, ...found.nodes],
+    edges: [...previous.edges, ...found.edges],
+    truncated: previous.truncated || found.truncated,
+  }));
   const [hidden, setHidden] = useState<string[]>(["WeatherObservation"]);
   const [selected, setSelected] = useState(`Disaster:${disasterId}`);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => setExtra({ nodes: [], edges: [], truncated: false }), [result.data]);
 
   return (
     <main>
@@ -144,17 +146,7 @@ export function GraphPage({ disasterId }: { disasterId: string }) {
           const shown = nodes.filter((n) => !hidden.includes(n.label));
           const node = nodes.find((n) => n.id === selected) ?? nodes[0]!;
           const types = Object.keys(TYPES).filter((label) => nodes.some((n) => n.label === label));
-          const expand = () => {
-            setError(null);
-            get("/graph/neighborhood", { label: node.label, id: keyOf(node.id), start: data.window.from, end: data.window.to }).then(
-              (found) => setExtra((previous) => ({
-                nodes: [...previous.nodes, ...found.nodes],
-                edges: [...previous.edges, ...found.edges],
-                truncated: previous.truncated || found.truncated,
-              })),
-              (reason: Error) => setError(reason.message),
-            );
-          };
+          const expand = () => load({ label: node.label, id: keyOf(node.id), start: data.window.from, end: data.window.to });
           return (
             <>
               <p className="notice">
