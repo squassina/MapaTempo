@@ -19,6 +19,10 @@
 - Q: Uso comercial? → A: Não. O projeto é não comercial.
 - Q: Frequência de coleta? → A: Sob demanda, sem agendamento.
 
+### Session 2026-12-29
+
+- Q: Público? → A: Aberto a qualquer pessoa, sem login. Substitui a resposta "Uso interno". O projeto continua não comercial.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Investigar um evento em um município (Priority: P1)
@@ -97,8 +101,7 @@ O analista vê os alertas oficiais coletados e o estado de cada fonte: última c
 
 1. **Given** uma fonte fora do ar, **When** a coleta roda, **Then** as outras terminam e o painel mostra a falha e o último sucesso.
 2. **Given** um período anterior ao início da coleta de alertas, **When** o analista o consulta, **Then** vê "sem cobertura", e não "nenhum alerta".
-3. **Given** uma pessoa não autenticada, **When** ela tenta abrir qualquer tela ou dado, **Then** o acesso é negado e nenhum dado é exibido.
-4. **Given** um usuário autenticado, **When** ele consulta dados, **Then** o acesso fica registrado com usuário, data e consulta.
+3. **Given** qualquer pessoa, **When** ela consulta dados, **Then** não precisa de login, e o acesso fica registrado com data e consulta, sem identificá-la.
 
 ### Edge Cases
 
@@ -129,7 +132,7 @@ O analista vê os alertas oficiais coletados e o estado de cada fonte: última c
 - **FR-012**: O sistema MUST relacionar evento ou alerta, município, exposição e impacto, sem declarar causalidade.
 - **FR-013**: Valores monetários MUST exibir moeda, data-base e se são nominais ou corrigidos.
 - **FR-014**: Expansões do grafo e consultas por período MUST ter limites, e cortes MUST ser informados.
-- **FR-015**: Somente usuários internos autenticados MUST acessar o dashboard, e os acessos MUST ser registrados.
+- **FR-015**: O dashboard MUST ser acessível sem login, com proteção contra abuso, e os acessos MUST ser registrados sem identificar a pessoa.
 - **FR-016**: O painel de fontes MUST mostrar última coleta, atraso, cobertura e falhas.
 - **FR-017**: As telas MUST tratar carregamento, erro e ausência de dados.
 

@@ -48,8 +48,9 @@ def server(monkeypatch):
     return queue, requests
 
 
-def stream(client, question="Quais municípios?", **body):
-    response = client.post("/api/v1/ask", json={"question": question, **body})
+def stream(client, question="Quais municípios?", key=None, **body):
+    headers = {"X-AI-Key": key} if key else {}
+    response = client.post("/api/v1/ask", json={"question": question, **body}, headers=headers)
     assert response.status_code == 200, response.text
     assert response.headers["content-type"].startswith("text/event-stream")
     events = [json.loads(line.removeprefix("data: ")) for line in response.text.split("\n\n") if line]
@@ -273,9 +274,10 @@ def test_graph_failure_and_concurrent_question(client, loaded, server, monkeypat
 
 def test_status_and_disabled(client, loaded, server, monkeypatch):
     body = assert_matches(client.get("/api/v1/ask/status"), "/ask/status")
-    assert body == {"enabled": True, "reachable": True, "model": "modelo-teste"}
+    assert body == {"enabled": True, "reachable": True, "model": "modelo-teste", "key_host": None}
     monkeypatch.delenv("AI_BASE_URL")
-    assert client.get("/api/v1/ask/status").json() == {"enabled": False, "reachable": False, "model": None}
+    disabled = {"enabled": False, "reachable": False, "model": None, "key_host": None}
+    assert client.get("/api/v1/ask/status").json() == disabled
     assert client.post("/api/v1/ask", json={"question": "x"}).status_code == 503
 
 
@@ -303,3 +305,47 @@ def test_cancelling_stops_the_model_and_frees_the_queue(client, loaded, server, 
     assert stopped.is_set()
     assert not ask._busy.locked()
     assert loaded.execute("SELECT error FROM app.ask_log").fetchone()["error"] == "cancelada"
+
+
+@pytest.fixture
+def own_key(client, monkeypatch):
+    monkeypatch.delenv("REQUIRE_AI_KEY")  # Exigir a chave do visitante é o padrão.
+
+
+def test_visitor_key_is_used_instead_of_the_operators(client, loaded, server, own_key):
+    queue, requests = server
+    assert client.post("/api/v1/ask", json={"question": "x"}).json() == {"detail": "Informe a sua chave de IA"}
+    assert client.post("/api/v1/ask", json={"question": "x"}).status_code == 401
+    assert client.post("/api/v1/ask", json={"question": "x"}, headers={"X-AI-Key": "a b"}).status_code == 422
+    assert requests == []
+    queue.append({"content": "Sim."})
+    assert stream(client, key="chave-visitante")[-1]["text"] == "Sim."
+    assert requests[-1].headers["authorization"] == "Bearer chave-visitante"
+    status = assert_matches(client.get("/api/v1/ask/status"), "/ask/status")
+    assert status["key_host"] == "ia.test"
+    assert "authorization" not in requests[-1].headers
+
+
+def test_visitor_question_does_not_wait_for_another(client, loaded, server, own_key, monkeypatch):
+    server[0].append({"content": "Sim."})
+    with ask._busy:
+        assert stream(client, key="k")[-1]["text"] == "Sim."
+    monkeypatch.setattr(ask, "_slots", threading.BoundedSemaphore(1))
+    with ask._slots:
+        assert "em andamento" in stream(client, key="k")[-1]["message"]
+    assert stream(client, key="k")[-1]["text"] == "Sim."
+
+
+@pytest.mark.parametrize(
+    "status,message",
+    [(400, chat.REFUSED_OWN_KEY), (401, chat.REFUSED_OWN_KEY), (429, chat.NO_QUOTA_OWN_KEY)],
+)
+def test_visitor_key_is_never_stored_or_logged(client, loaded, server, own_key, caplog, status, message):
+    caplog.set_level("DEBUG")
+    server[0].append(httpx.Response(status, text="Incorrect API key: chave-visitante"))
+    assert stream(client, key="chave-visitante")[-1]["message"] == message
+    assert f"HTTP {status}" in caplog.text
+    assert "chave-visitante" not in caplog.text
+    for table in ("ask_log", "access_log"):
+        rows = loaded.execute(f"SELECT * FROM app.{table}").fetchall()
+        assert rows and "chave-visitante" not in str(rows)

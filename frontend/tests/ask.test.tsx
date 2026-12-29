@@ -10,10 +10,13 @@ const query = {
 };
 const answer = { type: "answer", text: "Valinhos, com <b>1.700</b>.", consulted: true, model: "qwen-2" };
 
-function server(events: object[], status = { enabled: true, reachable: true, model: "qwen" }) {
+let keys: (string | null)[] = [];
+function server(events: object[], status = { enabled: true, reachable: true, model: "qwen", key_host: null as string | null }) {
   const bodies: any[] = [];
+  keys = [];
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (url.endsWith("/ask/status")) return new Response(JSON.stringify(status));
+    keys.push(new Headers(init!.headers).get("X-AI-Key"));
     bodies.push(JSON.parse(String(init!.body)));
     // Corta o texto no meio de um evento, como a rede faz.
     const text = events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("");
@@ -75,7 +78,7 @@ it("envia as perguntas anteriores e mostra falhas", async () => {
 });
 
 it("sem IA configurada, explica e bloqueia o envio", async () => {
-  server([], { enabled: false, reachable: false, model: null as never });
+  server([], { enabled: false, reachable: false, model: null as never, key_host: null });
   render(<App />);
   expect(await screen.findByText(/não está configurada/)).toBeVisible();
   expect(screen.getByLabelText("Sua pergunta")).toBeDisabled();
@@ -87,4 +90,29 @@ it("avisa sobre a soma de danos com prejuízos sem depender do modelo", async ()
   await screen.findByText(/Modelo em uso/);
   await askFor("Qual o custo total?");
   expect(await screen.findByText(/desconsidere qualquer soma/)).toBeVisible();
+});
+
+it("pede a chave do visitante, envia no cabeçalho e não a guarda", async () => {
+  const bodies = server([answer], { enabled: true, reachable: true, model: "qwen", key_host: "api.openai.com" });
+  render(<App />);
+  const field = await screen.findByLabelText("Sua chave de IA (api.openai.com)");
+  expect(field).toHaveAttribute("type", "password");
+  await askFor("Quais?");
+  expect(bodies).toHaveLength(0);
+  expect(screen.getByRole("button", { name: "Perguntar" })).toBeDisabled();
+  await userEvent.type(field, " sk-visitante ");
+  await userEvent.click(screen.getByRole("button", { name: "Perguntar" }));
+  await screen.findByRole("region", { name: "Resposta" });
+  expect(keys).toEqual(["sk-visitante"]);
+  expect(JSON.stringify([bodies, { ...localStorage }, { ...sessionStorage }, document.cookie, location.href])).not.toContain("sk-visitante");
+});
+
+it("sem exigência de chave, não mostra o campo nem envia o cabeçalho", async () => {
+  server([answer]);
+  render(<App />);
+  await screen.findByText(/Modelo em uso/);
+  expect(screen.queryByLabelText(/Sua chave de IA/)).toBeNull();
+  await askFor("Quais?");
+  await screen.findByRole("region", { name: "Resposta" });
+  expect(keys).toEqual([null]);
 });

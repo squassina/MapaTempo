@@ -4,6 +4,7 @@ services:
     build: {target: dev}
     environment:
       REQUIRE_USER_HEADER: "0"
+      REQUIRE_AI_KEY: ${REQUIRE_AI_KEY:-0}
     ports: ["127.0.0.1:8000:8000"]
   tools:
     build: {target: dev}

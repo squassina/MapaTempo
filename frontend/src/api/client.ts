@@ -50,10 +50,11 @@ export async function ask(
   body: { question: string; history: { question: string; answer: string }[] },
   onEvent: (event: AskEvent) => void,
   signal: AbortSignal,
+  key: string,
 ): Promise<void> {
   const response = await fetch(buildUrl("/ask"), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(key && { "X-AI-Key": key }) },
     body: JSON.stringify(body),
     signal,
   });

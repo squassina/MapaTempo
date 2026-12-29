@@ -68,6 +68,8 @@ services:
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_API_KEY: ${AI_API_KEY:-}
+      # Em produção, cada visitante usa a própria chave de IA. Com 0, vale AI_API_KEY, e o operador paga o uso de todos.
+      REQUIRE_AI_KEY: ${REQUIRE_AI_KEY:-1}
     # Para um servidor de IA na própria máquina: http://host.docker.internal:8080/v1
     extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:

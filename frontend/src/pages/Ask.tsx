@@ -107,7 +107,11 @@ export function Ask() {
   const status = useApi("/ask/status");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
+  /** Só na memória da página: a chave é do visitante e não pode ficar gravada. */
+  const [key, setKey] = useState("");
   const [running, setRunning] = useState(false);
+  const keyHost = status.data?.key_host;
+  const missingKey = Boolean(keyHost) && !key.trim();
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -130,7 +134,7 @@ export function Ask() {
           if (event.type === "answer") return { ...turn, answer: event };
           return { ...turn, error: tr(event.message) };
         });
-      }, controller.current.signal);
+      }, controller.current.signal, key.trim());
       if (!finished) update((turn) => ({ ...turn, error: t("A conexão foi encerrada antes da resposta.") }));
     } catch (reason) {
       const message = controller.current.signal.aborted ? t("Pergunta cancelada.") : (reason as Error).message;
@@ -159,9 +163,16 @@ export function Ask() {
         className="card ask"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim() && !running) void send(text.trim());
+          if (text.trim() && !running && !missingKey) void send(text.trim());
         }}
       >
+        {keyHost && (
+          <>
+            <label htmlFor="ai-key">{t("Sua chave de IA ({0})", keyHost)}</label>
+            <input id="ai-key" type="password" autoComplete="off" required pattern="\s*[!-~]+\s*" maxLength={500} aria-describedby="ai-key-help" value={key} onChange={(e) => setKey(e.target.value)} />
+            <small id="ai-key-help">{t("Crie a chave na sua conta do provedor, que pode cobrar pelo uso. Ela passa por este servidor a cada pergunta, nunca é gravada e some ao fechar ou recarregar a página.")}</small>
+          </>
+        )}
         <label htmlFor="question">{t("Sua pergunta")}</label>
         <textarea
           id="question"
@@ -177,7 +188,7 @@ export function Ask() {
           }}
         />
         <p>
-          <button type="submit" disabled={running || !text.trim() || !status.data?.enabled}>{t("Perguntar")}</button>{" "}
+          <button type="submit" disabled={running || !text.trim() || missingKey || !status.data?.enabled}>{t("Perguntar")}</button>{" "}
           {running && <button type="button" onClick={() => controller.current?.abort()}>{t("Cancelar")}</button>}{" "}
           {!running && turns.length > 0 && <button type="button" onClick={() => setTurns([])}>{t("Nova conversa")}</button>}
         </p>

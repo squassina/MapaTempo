@@ -36,6 +36,11 @@ NO_QUOTA = (
     "O limite de uso da IA acabou em todos os modelos configurados. Espere um minuto e pergunte de novo. Se continuar, "
     "peça ao responsável pelo sistema para configurar outro modelo ou provedor, ou aumentar o limite da conta."
 )
+NO_QUOTA_OWN_KEY = (
+    "O limite de uso da sua chave acabou. Espere um minuto e pergunte de novo. Se continuar, confira o plano e o saldo "
+    "da sua conta no provedor."
+)
+REFUSED_OWN_KEY = "O provedor de IA recusou o pedido. Confira se a sua chave é válida e tem acesso ao modelo."
 
 TOOL = {
     "type": "function",
@@ -157,14 +162,15 @@ def instructions(db: Connection) -> str:
     )
 
 
-def _host() -> str:
+def host() -> str:
     return httpx.URL(settings().ai_base_url).host
 
 
-def _connection() -> dict[str, Any]:
+def _connection(own_key: str | None = None) -> dict[str, Any]:
     config = settings()
-    headers = {"Authorization": f"Bearer {config.ai_api_key}"} if config.ai_api_key else {}
-    if _host() == "api.anthropic.com":
+    key = own_key if config.require_ai_key else config.ai_api_key
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    if host() == "api.anthropic.com":
         headers["anthropic-version"] = "2023-06-01"
     return {"base_url": config.ai_base_url.rstrip("/") + "/", "headers": headers}
 
@@ -172,7 +178,9 @@ def _connection() -> dict[str, Any]:
 def is_up() -> bool:
     try:
         with httpx.Client(**_connection()) as client:
-            return client.get("models", timeout=3).is_success
+            response = client.get("models", timeout=3)
+            # Sem a chave do visitante, o provedor recusa o pedido, mas está no ar.
+            return response.is_success or (settings().require_ai_key and response.is_client_error)
     except httpx.HTTPError:
         return False
 
@@ -205,9 +213,9 @@ async def _complete(
 ) -> dict[str, Any]:
     body: dict[str, Any] = {"messages": messages}
     # Os modelos atuais da OpenAI e da Anthropic recusam temperature, e a OpenAI recusa max_tokens.
-    if _host() in ("api.openai.com", "api.anthropic.com"):
+    if host() in ("api.openai.com", "api.anthropic.com"):
         body["max_completion_tokens"] = REASONING_TOKENS
-        if _host() == "api.openai.com":
+        if host() == "api.openai.com":
             body["reasoning_effort"] = "none"  # Sem isto, a OpenAI recusa ferramentas nesta API desde o GPT-5.4.
     else:
         body |= {"temperature": 0, "max_tokens": ANSWER_TOKENS}
@@ -220,10 +228,15 @@ async def _complete(
     except httpx.TimeoutException as error:
         raise AiError("O servidor de IA demorou demais para responder") from error
     except httpx.HTTPStatusError as error:
-        log.error("servidor de IA: HTTP %s: %s", error.response.status_code, error.response.text[:1000])
-        if error.response.status_code == 429:
-            raise AiError(NO_QUOTA) from error
-        raise AiError(f"O servidor de IA recusou o pedido (HTTP {error.response.status_code})") from error
+        status, own_key = error.response.status_code, settings().require_ai_key
+        # O provedor pode repetir a chave no texto do erro, e a do visitante não pode ir para o log.
+        log.error("servidor de IA: HTTP %s: %s", status, "(texto omitido)" if own_key else error.response.text[:1000])
+        if status == 429:
+            raise AiError(NO_QUOTA_OWN_KEY if own_key else NO_QUOTA) from error
+        # O Gemini responde 400 a uma chave inválida.
+        if own_key and status in (400, 401, 403):
+            raise AiError(REFUSED_OWN_KEY) from error
+        raise AiError(f"O servidor de IA recusou o pedido (HTTP {status})") from error
     except httpx.HTTPError as error:
         log.error("servidor de IA: %s", error)
         raise AiError("O servidor de IA não respondeu") from error
@@ -291,7 +304,9 @@ def _result_text(event: dict[str, Any]) -> str:
     return text
 
 
-async def converse(system: str, question: str, history: list[dict[str, str]]) -> AsyncIterator[dict[str, Any]]:
+async def converse(
+    system: str, question: str, history: list[dict[str, str]], own_key: str | None = None
+) -> AsyncIterator[dict[str, Any]]:
     """Gera eventos 'thinking', 'query' e, por fim, 'answer'. Levanta AiError ou graph.GraphUnavailable.
 
     Assíncrona para que o cancelamento da pergunta feche a conexão e o servidor de IA pare de gerar.
@@ -303,7 +318,7 @@ async def converse(system: str, question: str, history: list[dict[str, str]]) ->
     deadline = time.monotonic() + TOTAL_SECONDS
     consulted = False
     models = list(settings().ai_models)
-    async with httpx.AsyncClient(**_connection()) as client:
+    async with httpx.AsyncClient(**_connection(own_key)) as client:
         for step in range(MAX_STEPS + 1):
             yield {"type": "thinking", "step": step + 1}
             last = step == MAX_STEPS

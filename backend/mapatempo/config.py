@@ -26,6 +26,7 @@ class Settings:
     ai_base_url: str
     ai_models: list[str]
     ai_api_key: str
+    require_ai_key: bool
 
 
 def settings() -> Settings:
@@ -44,4 +45,7 @@ def settings() -> Settings:
         # Em ordem de preferência: o seguinte entra quando o limite de uso do anterior acaba.
         ai_models=[name.strip() for name in env.get("AI_MODEL", "").split(",") if name.strip()] or ["local"],
         ai_api_key=env.get("AI_API_KEY", ""),
+        # Cada visitante usa a própria chave, e a do operador é ignorada. É o padrão: esquecer a variável não pode gerar
+        # cobrança para o operador.
+        require_ai_key=env.get("REQUIRE_AI_KEY", "1") != "0",
     )

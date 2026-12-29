@@ -120,6 +120,7 @@ def client(db, monkeypatch):
     from mapatempo.api import app
 
     monkeypatch.setenv("REQUIRE_USER_HEADER", "0")
+    monkeypatch.setenv("REQUIRE_AI_KEY", "0")
     monkeypatch.setattr("mapatempo.graph.is_up", lambda: True)
     database.pool.cache_clear()
     with TestClient(app) as test_client:
