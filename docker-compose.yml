@@ -91,6 +91,15 @@ services:
     restart: "no"
     command: [alembic, upgrade, head]
 
+  # Roda a cada "up": um PuppyGraph recriado volta sem schema. A API não espera por ele, porque funciona sem o grafo.
+  graph-schema:
+    <<: [*backend, *tools]
+    restart: "no"
+    command: [python, -m, mapatempo.graph_schema]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      puppygraph: {condition: service_healthy}
+
   # Só sob demanda (./update-data.sh): carrega o schema do grafo e coleta as fontes (IBGE primeiro).
   # Uma fonte que falha não impede as outras; o serviço termina com erro e o log diz qual.
   seed:
