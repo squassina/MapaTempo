@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 640" width="1320" height="640" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif">
+<title id="t">From five public sources to one queryable graph</title><desc id="d">Five sources are copied by on-demand connectors into PostgreSQL. SQL turns raw rows into facts and graph views. PuppyGraph reads the views. The API uses SQL for maps and metrics and openCypher for graph screens.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 10 5 0 9.2z" fill="#7d8898"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 10 5 0 9.2z" fill="#d9541a"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 10 5 0 9.2z" fill="#1f6fd6"/></marker></defs>
+<rect x="0.5" y="0.5" width="1319" height="639" rx="14" fill="#fff" stroke="#d5dbe3"/>
+<text x="32" y="46" font-size="22" font-weight="700" fill="#17202e" text-anchor="start">From five public sources to one queryable graph</text>
+<rect x="32" y="92" width="196" height="70" rx="9" fill="#ffffff" stroke="#aab4c1" stroke-width="1.5"/>
+<text x="130.0" y="123.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">IBGE</text>
+<text x="130.0" y="142.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">municipal boundaries</text>
+<path d="M228 127 C258 127 258 323 290 323" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<rect x="32" y="190" width="196" height="70" rx="9" fill="#ffffff" stroke="#aab4c1" stroke-width="1.5"/>
+<text x="130.0" y="221.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">SIDRA</text>
+<text x="130.0" y="240.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">GDP, population, crops</text>
+<path d="M228 225 C258 225 258 323 290 323" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<rect x="32" y="288" width="196" height="70" rx="9" fill="#ffffff" stroke="#aab4c1" stroke-width="1.5"/>
+<text x="130.0" y="319.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">Disaster Atlas</text>
+<text x="130.0" y="338.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">76,190-row spreadsheet</text>
+<path d="M228 323 C258 323 258 323 290 323" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<rect x="32" y="386" width="196" height="70" rx="9" fill="#ffffff" stroke="#aab4c1" stroke-width="1.5"/>
+<text x="130.0" y="417.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">Open-Meteo</text>
+<text x="130.0" y="436.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">ERA5 reanalysis</text>
+<path d="M228 421 C258 421 258 323 290 323" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<rect x="32" y="484" width="196" height="70" rx="9" fill="#ffffff" stroke="#aab4c1" stroke-width="1.5"/>
+<text x="130.0" y="515.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">INMET</text>
+<text x="130.0" y="534.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">active weather alerts</text>
+<path d="M228 519 C258 519 258 323 290 323" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<rect x="292" y="268" width="176" height="110" rx="9" fill="#eef0f2" stroke="#5f6368" stroke-width="1.5"/>
+<text x="380.0" y="310.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">Connectors</text>
+<text x="380.0" y="329.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">Python CLI, run</text>
+<text x="380.0" y="347.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">on demand</text>
+<path d="M380 378 V 470" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<text x="380" y="428" font-size="12.5" font-weight="550" fill="#17202e" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">keeps a copy</text>
+<rect x="292" y="472" width="176" height="78" rx="9" fill="#eef0f2" stroke="#5f6368" stroke-width="1.5"/>
+<text x="380.0" y="507.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">Original files</text>
+<text x="380.0" y="526.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">addressed by SHA-256</text>
+<rect x="530" y="92" width="320" height="474" rx="12" fill="#f4f6f9" stroke="#d5dbe3"/>
+<text x="548" y="119" font-size="14" font-weight="650" fill="#56606f" text-anchor="start">PostgreSQL 17 + PostGIS</text>
+<rect x="554" y="136" width="272" height="104" rx="9" fill="#eef0f2" stroke="#5f6368" stroke-width="1.5"/>
+<text x="690.0" y="175.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">raw</text>
+<text x="690.0" y="194.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">source rows, exactly as published</text>
+<text x="690.0" y="212.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">Atlas, SIDRA, Open-Meteo, INMET</text>
+<rect x="554" y="296" width="272" height="104" rx="9" fill="#e4f6f1" stroke="#0b8067" stroke-width="1.5"/>
+<text x="690.0" y="335.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">app</text>
+<text x="690.0" y="354.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">facts with source, cell and evidence</text>
+<text x="690.0" y="372.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">class; IBGE boundaries land here</text>
+<rect x="554" y="456" width="272" height="88" rx="9" fill="#e8f1fd" stroke="#1f6fd6" stroke-width="1.5"/>
+<text x="690.0" y="496.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">graph</text>
+<text x="690.0" y="515.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">14 read-only views, no geometry</text>
+<path d="M468 323 C505 323 505 188 552 188" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<text x="506" y="262" font-size="12.5" font-weight="550" fill="#17202e" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">copies</text>
+<path d="M690 240 V 294" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<text x="690" y="272" font-size="12.5" font-weight="550" fill="#17202e" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SQL rules</text>
+<path d="M690 400 V 454" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<text x="690" y="432" font-size="12.5" font-weight="550" fill="#17202e" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SQL views</text>
+<rect x="930" y="456" width="160" height="88" rx="9" fill="#e8f1fd" stroke="#1f6fd6" stroke-width="1.5"/>
+<text x="1010.0" y="496.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">PuppyGraph</text>
+<text x="1010.0" y="515.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">stores no source data</text>
+<path d="M928 500 H 828" fill="none" stroke="#1f6fd6" stroke-width="2" marker-end="url(#b)"/>
+<text x="879" y="490" font-size="12.5" font-weight="550" fill="#1f6fd6" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">reads</text>
+<rect x="930" y="296" width="160" height="104" rx="9" fill="#eef0f2" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1010.0" y="335.5" font-size="15" font-weight="650" fill="#17202e" text-anchor="middle">FastAPI</text>
+<text x="1010.0" y="354.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">one image, also</text>
+<text x="1010.0" y="372.5" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">serves the React app</text>
+<path d="M928 348 H 828" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<text x="879" y="338" font-size="12.5" font-weight="550" fill="#17202e" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SQL</text>
+<path d="M1010 400 V 454" fill="none" stroke="#1f6fd6" stroke-width="2" marker-end="url(#b)"/>
+<text x="1010" y="432" font-size="12.5" font-weight="550" fill="#1f6fd6" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">openCypher over Bolt</text>
+<rect x="1150" y="270" width="138" height="72" rx="9" fill="#e4f6f1" stroke="#0b8067" stroke-width="1.5"/>
+<text x="1219.0" y="302.0" font-size="14" font-weight="650" fill="#17202e" text-anchor="middle">SQL screens</text>
+<text x="1219.0" y="321.0" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">map, event, sources</text>
+<rect x="1150" y="364" width="138" height="72" rx="9" fill="#e8f1fd" stroke="#1f6fd6" stroke-width="1.5"/>
+<text x="1219.0" y="396.0" font-size="14" font-weight="650" fill="#17202e" text-anchor="middle">Graph screens</text>
+<text x="1219.0" y="415.0" font-size="12.5" font-weight="400" fill="#56606f" text-anchor="middle">evidence, wave, Ask</text>
+<path d="M1090 330 H 1120 V 306 H 1148" fill="none" stroke="#7d8898" stroke-width="2" marker-end="url(#a)"/>
+<path d="M1090 366 H 1120 V 400 H 1148" fill="none" stroke="#1f6fd6" stroke-width="2" marker-end="url(#b)"/>
+<text x="32" y="612" font-size="13" font-weight="400" fill="#56606f" text-anchor="start">Arrows between PostgreSQL, PuppyGraph and FastAPI point at the component being queried. If PuppyGraph stops, the SQL screens keep working.</text>
+</svg>
