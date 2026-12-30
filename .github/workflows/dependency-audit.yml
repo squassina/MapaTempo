@@ -1,0 +1,29 @@
+name: Dependency audit
+
+# Separate from CI, so that a new advisory does not block an unrelated change.
+on:
+  pull_request:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: backend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv export --frozen --no-emit-project --output-file /tmp/requirements.txt
+      - run: uvx pip-audit@2.10.0 --requirement /tmp/requirements.txt --require-hashes --disable-pip
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: frontend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm audit --audit-level=high
