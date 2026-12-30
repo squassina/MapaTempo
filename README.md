@@ -76,3 +76,7 @@ The [manual](docs/MANUAL.md#fontes-de-dados-termos-de-reuso-e-licenciamento) has
 ```
 
 The project was specified before it was coded. The [specifications](specs/) record each decision and what is still unknown.
+
+## License
+
+Copyright (C) 2026 Ricardo Squassina Lee. The code is under the [GNU AGPL v3](LICENSE): if you change it and offer it to others over a network, you must share your source code too. The data keeps the terms of each source above.
