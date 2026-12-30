@@ -4,7 +4,7 @@ Antes, siga o [quickstart da feature 001](../001-inteligencia-climatica-sp/quick
 
 ## Pré-requisitos
 
-- Um serviço de IA no `.env`: `AI_BASE_URL`, `AI_MODEL` e, se ele exigir, `AI_API_KEY`. As opções estão no `README.md`.
+- Um serviço de IA no `.env`: `AI_BASE_URL`, `AI_MODEL` e, se ele exigir, `AI_API_KEY`. As opções estão no `docs/MANUAL.md`.
 - `docker compose up -d --wait api` depois de mudar o `.env`.
 
 ## Testes automáticos
