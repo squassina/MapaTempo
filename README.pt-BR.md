@@ -68,15 +68,15 @@ Acesse <http://127.0.0.1:8000>. Consulte o [manual](docs/MANUAL.md) para configu
 - **Respostas de IA não são conclusões verificadas.** Devem ser tratadas como resultados de consulta e conferidas nas evidências subjacentes.
 - **A publicação pública tem implicações de licenciamento e segurança.** A API gratuita do Open-Meteo é destinada a uso não comercial, e os termos gratuitos do PuppyGraph podem não cobrir um site público. Consulte a seção de [licenciamento das fontes](docs/MANUAL.md#fontes-de-dados-termos-de-reuso-e-licenciamento) e o [guia de publicação](docs/PUBLICAR.md) antes de publicar.
 
-Os dados são públicos e a aplicação não possui login. Não carregue dados privados. Perguntas, consultas geradas e respostas da tela Pergunte são armazenadas por 180 dias; quando um provedor externo de IA é configurado, o conteúdo das perguntas também é enviado a esse provedor. Consulte a [política de segurança](SECURITY.md).
+Os dados são públicos e a aplicação não possui login. Não carregue dados privados. Perguntas, consultas geradas e respostas da tela Pergunte são armazenadas por 180 dias; quando um provedor externo de IA é configurado, o conteúdo das perguntas também é enviado a esse provedor. Consulte a [política de segurança](SECURITY.pt-BR.md).
 
 ## Explorar e contribuir
 
 - [Manual de instalação e operação](docs/MANUAL.md)
-- [Guia para desenvolvedores](docs/DEVELOPMENT.md)
+- [Guia para desenvolvedores](docs/DEVELOPMENT.pt-BR.md)
 - [Guia de publicação](docs/PUBLICAR.md)
 - [Especificações das funcionalidades](specs/)
-- [Política de segurança](SECURITY.md)
+- [Política de segurança](SECURITY.pt-BR.md)
 
 As contribuições devem preservar a rastreabilidade das fontes, a distinção entre tipos de evidência e a regra de que dado ausente não é zero. Discuta mudanças substanciais em uma issue antes de abrir um pull request.
 

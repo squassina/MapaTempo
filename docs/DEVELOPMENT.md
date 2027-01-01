@@ -1,3 +1,5 @@
+[English](DEVELOPMENT.md) · [Português (Brasil)](DEVELOPMENT.pt-BR.md)
+
 # Developer Guide
 
 This guide covers the codebase, local development and automated checks. For deployment, data collection, AI configuration, backup and operations, see the [installation and operations manual](MANUAL.md). For public hosting, see the [publishing guide](PUBLICAR.md).
