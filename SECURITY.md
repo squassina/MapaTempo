@@ -1,3 +1,5 @@
+[English](SECURITY.md) · [Português (Brasil)](SECURITY.pt-BR.md)
+
 # Security
 
 **Report a vulnerability** through [private vulnerability reporting](https://github.com/squassina/MapaTempo/security/advisories/new). Do not open a public issue. Only the latest version of `master` gets fixes.
