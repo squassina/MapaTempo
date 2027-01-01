@@ -81,7 +81,7 @@ services:
     healthcheck:
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
       interval: 10s
-      timeout: 5s
+      timeout: 25s
       retries: 12
 
   # Migrações, carga do schema do grafo e testes. Só estes serviços recebem a senha do dono do banco.
