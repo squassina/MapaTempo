@@ -1,82 +1,85 @@
 # MapaTempo
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md)
+
 [![CI](https://github.com/squassina/MapaTempo/actions/workflows/ci.yml/badge.svg)](https://github.com/squassina/MapaTempo/actions/workflows/ci.yml)
 
-**Weather, disasters and economic exposure for the 645 municipalities of São Paulo, Brazil, with every number traced to its original file.**
+**Explore weather, disasters and economic exposure across the 645 municipalities of São Paulo, Brazil—with every figure traceable to its source.**
 
-[How it was built](https://ricardo.squassina.ia.br/en/articles/mapatempo/) · [Manual em português](docs/MANUAL.md) · Personal, non-commercial project
+MapaTempo connects public datasets that are usually spread across different agencies and formats. It helps people explore what was recorded, what may have been exposed and how events relate in time and place—without presenting association as causation.
 
-![Evidence chain for the São Sebastião disaster of February 2023, linking the event to declared damage, losses, the local economy and data sources](docs/images/evidence-chain.png)
+[Project overview](https://ricardo.squassina.ia.br/en/articles/mapatempo/) · [Installation and operations manual](docs/MANUAL.md) · [Publishing guide](docs/PUBLICAR.md)
 
-*The real screen, in Portuguese. The notice says that sharing a place and a period does not prove a cause.*
+![Evidence chain connecting the São Sebastião disaster in February 2023 to declared damage, economic context and source datasets](docs/images/evidence-chain.png)
 
-## The problem
+*The application interface is currently shown in Portuguese. Its evidence view keeps event records, declared impacts and contextual data distinct.*
 
-In February 2023, extreme rain hit São Sebastião. The official record lists 56 deaths. The rain estimates, the local economy and the records of neighbouring towns exist too, but each one is in a different public source, with its own format and gaps.
+## Why it matters
 
-MapaTempo connects five of these sources, so you can ask what was declared, what was exposed, and which neighbours were hit in the same days.
+Understanding a disaster or a period of extreme weather often requires combining several public sources. Rainfall estimates, official disaster records, population, local economic indicators and weather alerts each have different methods, coverage and gaps.
 
-## Four rules without exception
+MapaTempo brings these datasets together so users can investigate a municipality, follow an evidence chain and compare events across neighbouring areas.
 
-- **Every value has an origin.** You can open the source of a number and download the original file.
-- **Kinds of evidence stay apart.** Observed, estimated, declared, recognized and alert data have different labels.
-- **Association is not cause.** The graph has no causal links.
-- **Missing is not zero.** "No record" never appears as "nothing happened".
+## Evidence rules
 
-## What it does
+The project is built around four rules:
 
-- **Dashboard:** a map, time series and declared damage for each municipality.
-- **Evidence chain:** one disaster with its damage, losses, local economy, weather and sources.
-- **Disaster wave:** neighbouring municipalities that recorded the same kind of disaster at about the same time.
-- **Ask:** questions in Portuguese, English or Spanish. An AI model writes the query, the code checks it against the graph's schema, and the answer appears with its data, marked as not verified.
+- **Every value has a source.** Open the origin of a value and, where available, access the original source file.
+- **Evidence types remain distinct.** Observed, estimated, declared, recognized and alert data are not treated as interchangeable.
+- **Association is not causation.** The graph does not encode causal relationships.
+- **Missing is not zero.** An absent record is not interpreted as proof that nothing happened.
 
-On 2 December 2026, `gemini-3.5-flash-lite` answered 10 of 10 test questions correctly. Two of them were asked again after a usage limit. This is one model and ten questions, not a general accuracy rate.
+## Explore the data
 
-## How it is built
+- **Municipal dashboard:** map, time series and declared disaster impacts.
+- **Evidence chain:** connect a disaster record with declared damage and losses, local economic context, weather and source records.
+- **Disaster wave:** explore neighbouring municipalities with records of the same disaster type around the same period.
+- **Ask:** ask questions in Portuguese, English or Spanish. An AI model drafts a graph query; the application checks it against the graph schema. Answers are presented with their data and marked as not independently verified.
 
-![Data flows from five sources through PostgreSQL and PuppyGraph to the screens](docs/images/architecture.svg)
+A limited evaluation on 2 December 2026 recorded 10 correct answers out of 10 questions using `gemini-3.5-flash-lite`. Two questions were repeated after a usage limit. This is a small test of one model, not a general accuracy measure or independent validation.
 
-PostgreSQL with PostGIS keeps the original rows, and the rules that interpret them are in SQL. PuppyGraph reads the same tables as a graph, with no second copy of the data. The API uses Python and FastAPI, and the interface uses React.
+## Data and architecture
+
+![MapaTempo data architecture: public sources flow through PostgreSQL and PuppyGraph to the API and user interface](docs/images/architecture.svg)
+
+The project combines five public data sources: IBGE, SIDRA, the Digital Atlas of Disasters in Brazil, Open-Meteo and INMET.
+
+PostgreSQL with PostGIS stores the source records and interpreted data. Interpretation rules are implemented in SQL. PuppyGraph reads the same database tables as a graph, avoiding a separate graph copy. The API is built with Python and FastAPI; the interface uses React.
 
 ## Run it
 
-You need Docker with Compose, a CPU with AVX2, 16 GB of memory and 20 GB of disk.
+The self-hosted stack requires Docker with Compose, an AVX2-capable CPU, 16 GB RAM and 20 GB of disk. The initial historical data load can take hours; the free Open-Meteo data plan may take 9–13 days to load the state's history.
 
 ```bash
 git clone https://github.com/squassina/MapaTempo.git
 cd MapaTempo
-cp .env.example .env          # set the four passwords
-./full-load-start.sh --dev    # the first data load takes hours
+cp .env.example .env
+# Set the required passwords in .env
+./full-load-start.sh --dev
 ```
 
-Open <http://127.0.0.1:8000>. The [manual](docs/MANUAL.md) covers data loads, AI providers, production and backup.
+Open <http://127.0.0.1:8000>. Follow the [manual](docs/MANUAL.md) for configuration, data loading, AI providers, production and backup.
 
-## Limits
+## Important limitations
 
-- **Weather is estimated.** It comes from a reanalysis model that can badly underestimate extreme rain. The free data plan takes 9 to 13 days to load the state's history.
-- **Damage and losses are declared, not audited.** The same amount can appear in both, so they are never added together.
-- **Weather alerts have no history.** Days without a collection stay empty, and the screen says so.
-- **PuppyGraph's free terms may not cover a public site.** Read the [publishing guide](docs/PUBLICAR.md) first.
+- **Weather values are estimates.** They come from a reanalysis model and can substantially underestimate extreme rainfall.
+- **Damage and loss values are declared, not audited.** The same amount may appear in both categories; they must not be added together.
+- **Weather alerts have no historical archive.** Periods without collection remain empty and are identified as such.
+- **AI answers are not verified conclusions.** Treat them as query results to inspect against the underlying evidence.
+- **Public deployment has licensing and security implications.** Open-Meteo's free API is for non-commercial use, and PuppyGraph's free terms may not cover a public site. Review the [data licensing section](docs/MANUAL.md#fontes-de-dados-termos-de-reuso-e-licenciamento) and [publishing guide](docs/PUBLICAR.md) before publishing.
 
-## Data sources
+The dataset is public and the application has no user login. Do not load private data. Questions, generated queries and answers from Ask are stored for 180 days; when an external AI provider is configured, question content is also sent to that provider. See the [security policy](SECURITY.md).
 
-| Source | Used for | Terms |
-| --- | --- | --- |
-| IBGE and SIDRA | Territories, population, GDP, crops | Public, cite IBGE |
-| Digital Atlas of Disasters in Brazil (Sedec/MIDR, CEPED/UFSC) | Disasters, damage, losses | Reproduction allowed, cite the source |
-| [Open-Meteo](https://open-meteo.com/) (ERA5) | Rain, temperature, wind | CC BY 4.0. The free API is for non-commercial use |
-| INMET | Current weather alerts | Public, cite INMET |
+## Explore and contribute
 
-The [manual](docs/MANUAL.md#fontes-de-dados-termos-de-reuso-e-licenciamento) has the official links and the review of each source's terms.
+- [Installation and operations manual](docs/MANUAL.md)
+- [Developer guide](docs/DEVELOPMENT.md)
+- [Publishing guide](docs/PUBLICAR.md)
+- [Feature specifications](specs/)
+- [Security policy](SECURITY.md)
 
-## Develop
+Contributions should preserve source traceability, evidence distinctions and the rule that missing data is not zero. Discuss substantial changes in an issue before opening a pull request.
 
-```bash
-./test.sh    # backend against a real PostGIS, and frontend
-```
+## License and data terms
 
-The project was specified before it was coded. The [specifications](specs/) record each decision and what is still unknown.
-
-## License
-
-Copyright (C) 2026 Ricardo Squassina Lee. The code is under the [GNU AGPL v3](LICENSE): if you change it and offer it to others over a network, you must share your source code too. The data keeps the terms of each source above.
+The source code is licensed under the [GNU Affero General Public License v3.0](LICENSE). Data remains subject to the terms of its respective source. The software license does not grant additional rights to third-party datasets, APIs or services. Review the [source-by-source terms](docs/MANUAL.md#fontes-de-dados-termos-de-reuso-e-licenciamento) before reuse or publication.
